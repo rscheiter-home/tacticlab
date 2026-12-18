@@ -104,3 +104,9 @@ docs/             Product, architecture, decisions, progress, testing, licenses
 ## License
 
 The project's own license has not been chosen yet. Third-party licenses are listed in [docs/LICENSES.md](docs/LICENSES.md). TacticLab is not affiliated with Lichess.
+
+## Uploading a TestFlight build
+
+1. Bump `expo.ios.buildNumber` in `app.json`, then run `npx expo prebuild --platform ios --no-install` and `cd ios && pod install`.
+2. Archive: `xcodebuild -workspace ios/TacticLab.xcworkspace -scheme TacticLab -configuration Release -destination generic/platform=iOS -archivePath build/TacticLab.xcarchive archive -allowProvisioningUpdates`.
+3. Upload with an ExportOptions.plist (`method` app-store-connect, `destination` upload): `env PATH=/usr/bin:/bin:/usr/sbin:/sbin xcodebuild -exportArchive -archivePath build/TacticLab.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export -allowProvisioningUpdates`. The PATH override avoids Homebrew rsync, which breaks the export.

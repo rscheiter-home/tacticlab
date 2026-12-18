@@ -72,10 +72,14 @@ Bugs found on the simulator and fixed (each with a regression test where possibl
 
 On 2026-12-17, with CocoaPods 1.17.0 installed, `npx expo run:ios --configuration Release` built the app with 0 errors (app bundle about 100 MB uncompressed on the simulator, mostly the puzzle database and the Hermes engine). It installed and ran on the iPhone 17 Pro simulator without Expo Go or a dev server. On first launch it copied the bundled puzzle database, showed onboarding, and served an adaptive puzzle.
 
+### Physical device and TestFlight upload
+
+On 2026-12-17 a Release build was signed with the owner's paid team, installed on a physical iPhone 17 with `xcrun devicectl`, and launched. Build 1.0.0 (1) was archived and uploaded to App Store Connect (upload succeeded; dSYM warnings for prebuilt React Native frameworks only). Note: Homebrew's `rsync` on PATH breaks `xcodebuild -exportArchive` with "Copy failed"; run it with `/usr/bin` first on PATH.
+
 ### Not yet verified
 
 - Importing a progress file through the document picker (the import logic is covered by the integration round-trip test, but the picker flow was not exercised)
 - Sound and haptics (the simulator does not produce haptics; sound output was not checked)
 - VoiceOver navigation
-- Any physical iPhone, and Android
+- Using the app on the physical iPhone beyond launch, and Android
 - End-to-end UI automation: no Maestro or Detox setup yet (neither is installed; adding one is a future step)
