@@ -29,6 +29,22 @@ export async function runTransaction<T>(db: Pick<Sql, 'exec'>, fn: () => Promise
   }
 }
 
+/**
+ * Returns a transaction function that runs transactions one at a time on a
+ * single connection. SQLite has no nested transactions, and independent
+ * async callers (for example a rush attempt and the rush result) can
+ * otherwise interleave BEGINs on the same connection. Transactions must not
+ * call the returned function re-entrantly: that would wait on itself.
+ */
+export function transactionQueue(db: Pick<Sql, 'exec'>): Sql['transaction'] {
+  let tail: Promise<unknown> = Promise.resolve();
+  return <T>(fn: () => Promise<T>): Promise<T> => {
+    const result = tail.then(() => runTransaction(db, fn));
+    tail = result.catch(() => undefined);
+    return result;
+  };
+}
+
 export function placeholders(n: number): string {
   return Array.from({ length: n }, () => '?').join(',');
 }

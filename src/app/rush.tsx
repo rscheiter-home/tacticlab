@@ -179,7 +179,7 @@ export default function RushScreen() {
             {mm}:{ss}
           </T>
         </View>
-        <View style={{ flexDirection: 'row', gap: 4 }} accessibilityLabel={`${rush.strikes} of ${RUSH_MAX_STRIKES} strikes`}>
+        <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={`${rush.strikes} of ${RUSH_MAX_STRIKES} strikes`} testID="rush-strikes">
           {Array.from({ length: RUSH_MAX_STRIKES }, (_, i) => (
             <View key={i} style={[styles.strike, { backgroundColor: i < rush.strikes ? c.danger : c.surfaceAlt }]} />
           ))}

@@ -4,7 +4,7 @@ import * as SQLite from 'expo-sqlite';
 
 import { DATASET_INFO } from './datasetInfo';
 import { migrate } from './migrations';
-import { runTransaction, type Sql, type SqlParams } from './sql';
+import { transactionQueue, type Sql, type SqlParams } from './sql';
 
 /**
  * Opens the two databases:
@@ -35,8 +35,9 @@ export function wrapExpoDb(db: SQLite.SQLiteDatabase): Sql {
       return { changes: r.changes, lastInsertRowId: r.lastInsertRowId };
     },
     exec: (q) => db.execAsync(q),
-    transaction: (fn) => runTransaction(sql, fn),
+    transaction: (fn) => transaction(fn),
   };
+  const transaction = transactionQueue(sql);
   return sql;
 }
 

@@ -1,4 +1,4 @@
-import { runTransaction, type Sql, type SqlParams } from '../../src/data/sql';
+import { transactionQueue, type Sql, type SqlParams } from '../../src/data/sql';
 import { migrate } from '../../src/data/migrations';
 
 // node:sqlite is built into Node 22.5+; loaded lazily so Jest's resolver is bypassed.
@@ -27,9 +27,10 @@ export function nodeSql(path = ':memory:'): Sql & { close(): void } {
       return { changes: Number(r.changes), lastInsertRowId: Number(r.lastInsertRowid) };
     },
     exec: async (q: string) => db.exec(q),
-    transaction: (fn) => runTransaction(sql, fn),
+    transaction: (fn) => transaction(fn),
     close: () => db.close(),
   };
+  const transaction = transactionQueue(sql);
   return sql;
 }
 

@@ -269,3 +269,30 @@ describe('Trainer', () => {
     expect((await b.trainer.player()).onboarded).toBe(false);
   });
 });
+
+describe('transactions', () => {
+  it('serializes concurrent transactions on one connection', async () => {
+    const sql = await testDb();
+    await sql.exec('CREATE TABLE t(n INTEGER)');
+    const order: string[] = [];
+    const a = sql.transaction(async () => {
+      order.push('a-start');
+      await sql.run('INSERT INTO t VALUES (1)');
+      await new Promise((r) => setTimeout(r, 10));
+      order.push('a-end');
+    });
+    const b = sql.transaction(async () => {
+      order.push('b-start');
+      await sql.run('INSERT INTO t VALUES (2)');
+      order.push('b-end');
+    });
+    const c = sql.transaction(async () => {
+      throw new Error('boom');
+    });
+    const d = sql.transaction(async () => sql.run('INSERT INTO t VALUES (3)'));
+    await Promise.all([a, b, d]);
+    await expect(c).rejects.toThrow('boom');
+    expect(order).toEqual(['a-start', 'a-end', 'b-start', 'b-end']);
+    expect(await sql.all('SELECT n FROM t ORDER BY n')).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }]);
+  });
+});
