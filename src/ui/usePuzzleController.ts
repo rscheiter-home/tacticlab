@@ -190,6 +190,7 @@ export function usePuzzleController(puzzle: PuzzleRecord | null, opts: Controlle
     clearTimers();
     setBusy(false);
     setDisplayFen(null);
+    setWrongSquare(null);
     const { state: next, moves } = revealSolution(state);
     // Animate the solution move by move.
     const fens = replayFens(next);

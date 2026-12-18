@@ -78,5 +78,39 @@ export function parseExport(text: string, currentSchemaVersion: number): Progres
       }
     }
   }
+  checkSemantics(d.tables as Record<string, Row[]>);
   return d as ProgressExport;
+}
+
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * Value checks for fields the app parses rather than just stores, so a
+ * hand-edited file cannot leave progress in a state the app cannot read.
+ */
+function checkSemantics(tables: Record<string, Row[]>): void {
+  const bad = (msg: string): never => {
+    throw new ImportError(msg);
+  };
+  for (const r of tables.kv ?? []) {
+    if (r.key === 'player.rating' || r.key === 'player.games') {
+      if (!Number.isFinite(Number(r.value))) bad(`"${r.key}" is not a number.`);
+    }
+  }
+  for (const r of tables.attempts ?? []) {
+    if (typeof r.local_day !== 'string' || !DAY_RE.test(r.local_day)) bad('An attempt has an invalid date.');
+  }
+  for (const r of tables.workouts ?? []) {
+    if (typeof r.day !== 'string' || !DAY_RE.test(r.day)) bad('A workout has an invalid date.');
+    for (const col of ['puzzle_ids', 'completed_ids'] as const) {
+      let ok = false;
+      try {
+        const v: unknown = JSON.parse(String(r[col]));
+        ok = Array.isArray(v) && v.every((x) => typeof x === 'string');
+      } catch {
+        ok = false;
+      }
+      if (!ok) bad('A workout has an invalid puzzle list.');
+    }
+  }
 }

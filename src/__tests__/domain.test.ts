@@ -211,7 +211,12 @@ describe('settings', () => {
 
 describe('export format', () => {
   const app = { name: 'TacticLab', version: '1.0.0', schemaVersion: 1 };
-  const tables = { kv: [], attempts: [{ id: 1, puzzle_id: 'abc' }], review_items: [], bookmarks: [] };
+  const tables = {
+    kv: [],
+    attempts: [{ id: 1, puzzle_id: 'abc', local_day: '2026-12-17' }],
+    review_items: [],
+    bookmarks: [],
+  };
 
   it('round-trips', () => {
     const e = buildExport(tables, app, 'v1', new Date(0));
@@ -232,5 +237,21 @@ describe('export format', () => {
       new Date(0),
     );
     expect(() => parseExport(JSON.stringify(badValue), 1)).toThrow(/unsupported/);
+  });
+
+  it('rejects values the app could not read back', () => {
+    const file = (t: Record<string, unknown[]>) =>
+      JSON.stringify(buildExport({ ...tables, ...t } as never, app, null, new Date(0)));
+    expect(() => parseExport(file({ kv: [{ key: 'player.rating', value: 'abc' }] }), 1)).toThrow(/not a number/);
+    expect(() => parseExport(file({ attempts: [{ id: 1, local_day: 'yesterday' }] }), 1)).toThrow(/invalid date/);
+    expect(() =>
+      parseExport(file({ workouts: [{ day: '2026-12-17', puzzle_ids: 'x', completed_ids: '[]' }] }), 1),
+    ).toThrow(/puzzle list/);
+    const ok = file({
+      kv: [{ key: 'player.rating', value: '1500' }],
+      attempts: [{ id: 1, local_day: '2026-12-17' }],
+      workouts: [{ day: '2026-12-17', puzzle_ids: '["a"]', completed_ids: '[]' }],
+    });
+    expect(() => parseExport(ok, 1)).not.toThrow();
   });
 });

@@ -320,3 +320,41 @@ describe('transactions', () => {
     expect(await sql.all('SELECT n FROM t ORDER BY n')).toEqual([{ n: 1 }, { n: 2 }, { n: 3 }]);
   });
 });
+
+describe('review findings', () => {
+  it('skips puzzles that are no longer in the dataset', async () => {
+    const { trainer, now } = await setup();
+    const p = (await trainer.nextPuzzle({ mode: 'adaptive' }, []))!;
+    const q = (await trainer.nextPuzzle({ mode: 'adaptive' }, [p.id]))!;
+    await trainer.recordAttempt(p, 'adaptive', fail(p), now.t);
+    await trainer.recordAttempt(q, 'adaptive', fail(q), now.t + 1);
+    // A review item and a bookmark for a puzzle the dataset does not contain.
+    await trainer.progress.saveReview({ ...(await trainer.progress.getReview(p.id))!, puzzleId: 'GONE1' });
+    await trainer.progress.setBookmark('GONE1', true, now.t + 5);
+    await trainer.progress.setBookmark(q.id, true, now.t);
+    now.t += 2 * 86_400_000;
+    expect((await trainer.nextPuzzle({ mode: 'review' }, []))?.id).toBeDefined();
+    expect((await trainer.nextPuzzle({ mode: 'bookmarks' }, []))?.id).toBe(q.id);
+    const w = await trainer.buildWorkout(5);
+    await trainer.progress.saveWorkout({ ...w, puzzleIds: ['GONE1', ...w.puzzleIds] }, now.t);
+    expect((await trainer.nextPuzzle({ mode: 'workout', day: w.day }, []))?.id).toBe(w.puzzleIds[0]);
+  });
+
+  it('keeps rush out of the average solve time', async () => {
+    const { trainer, now } = await setup();
+    const p = (await trainer.nextPuzzle({ mode: 'adaptive' }, []))!;
+    await trainer.recordAttempt(p, 'adaptive', solve(p), now.t - 30_000);
+    const q = (await trainer.nextPuzzle({ mode: 'adaptive' }, [p.id]))!;
+    await trainer.recordAttempt(q, 'rush', solve(q), now.t - 1_000);
+    expect((await trainer.progress.totals()).avgSolveMs).toBe(30_000);
+  });
+
+  it('recovers from a corrupt stored rating or workout', async () => {
+    const { trainer, now, sql } = await setup();
+    await trainer.progress.setKv('player.rating', 'abc');
+    expect((await trainer.player()).rating).toBe(1200);
+    await trainer.progress.saveWorkout({ day: trainer.today(), minutes: 5, puzzleIds: [], completedIds: [] }, now.t);
+    await sql.run("UPDATE workouts SET puzzle_ids = 'x'");
+    expect((await trainer.todayWorkout())!.puzzleIds).toEqual([]);
+  });
+});

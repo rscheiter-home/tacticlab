@@ -167,7 +167,7 @@ export class ProgressRepo {
               COALESCE(SUM(outcome = 'solved'), 0) AS solved,
               COALESCE(SUM(outcome != 'failed'), 0) AS completed,
               COUNT(DISTINCT puzzle_id) AS unique_puzzles,
-              AVG(CASE WHEN outcome != 'failed' THEN duration_ms END) AS avg_ms,
+              AVG(CASE WHEN outcome != 'failed' AND mode != 'rush' THEN duration_ms END) AS avg_ms,
               COALESCE(SUM(hints > 0), 0) AS hint_attempts,
               SUM(duration_ms) AS total_ms
        FROM attempts`,
@@ -361,8 +361,8 @@ export class ProgressRepo {
     return {
       day: r.day,
       minutes: r.minutes,
-      puzzleIds: JSON.parse(r.puzzle_ids) as string[],
-      completedIds: JSON.parse(r.completed_ids) as string[],
+      puzzleIds: parseIdList(r.puzzle_ids),
+      completedIds: parseIdList(r.completed_ids),
     };
   }
 
@@ -416,5 +416,15 @@ export class ProgressRepo {
 
   async resetAll(): Promise<void> {
     await this.replaceAll({});
+  }
+}
+
+/** Parses a stored JSON id list, tolerating corrupt values (for example from a hand-edited import). */
+function parseIdList(raw: string): string[] {
+  try {
+    const v: unknown = JSON.parse(raw);
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
   }
 }

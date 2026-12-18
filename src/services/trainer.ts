@@ -66,7 +66,13 @@ export class Trainer {
       this.progress.getKv(KV_GAMES),
       this.progress.getKv(KV_ONBOARDED),
     ]);
-    return { rating: r ? Number(r) : DEFAULT_RATING, games: g ? Number(g) : 0, onboarded: o === '1' };
+    const rating = Number(r);
+    const games = Number(g);
+    return {
+      rating: r && Number.isFinite(rating) ? clampRating(rating) : DEFAULT_RATING,
+      games: g && Number.isFinite(games) && games >= 0 ? Math.floor(games) : 0,
+      onboarded: o === '1',
+    };
   }
 
   async completeOnboarding(startRating: number): Promise<void> {
@@ -127,21 +133,31 @@ export class Trainer {
       }
       case 'review': {
         const queue = await this.reviewQueue();
-        const next = queue.find((q) => !seen.includes(q.puzzleId));
-        return next ? this.puzzles.getById(next.puzzleId) : null;
+        return this.firstAvailable(queue.map((q) => q.puzzleId).filter((id) => !seen.includes(id)));
       }
       case 'bookmarks': {
         const marks = await this.progress.bookmarks();
-        const next = marks.find((b) => !seen.includes(b.puzzleId));
-        return next ? this.puzzles.getById(next.puzzleId) : null;
+        return this.firstAvailable(marks.map((b) => b.puzzleId).filter((id) => !seen.includes(id)));
       }
       case 'workout': {
         const w = await this.progress.getWorkout(config.day);
         if (!w) return null;
-        const nextId = w.puzzleIds.find((id) => !w.completedIds.includes(id) && !seen.includes(id));
-        return nextId ? this.puzzles.getById(nextId) : null;
+        return this.firstAvailable(w.puzzleIds.filter((id) => !w.completedIds.includes(id) && !seen.includes(id)));
       }
     }
+  }
+
+  /**
+   * First id that still exists in the puzzle database. Progress can refer to
+   * puzzles that a dataset update (or an import from another dataset) no
+   * longer contains; those are skipped rather than ending the session.
+   */
+  private async firstAvailable(ids: string[]): Promise<PuzzleRecord | null> {
+    for (const id of ids) {
+      const p = await this.puzzles.getById(id);
+      if (p) return p;
+    }
+    return null;
   }
 
   async rushPuzzle(index: number, seen: string[]): Promise<PuzzleRecord | null> {

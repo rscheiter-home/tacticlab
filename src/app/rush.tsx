@@ -52,10 +52,23 @@ export default function RushScreen() {
     void trainer.progress.personalBest('rush').then((b) => setBest(b?.score ?? null));
   }, [trainer]);
 
+  // Bumped on every run start, so a pending load from a previous run is ignored.
+  const runId = useRef(0);
+  const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const puzzleStartedAt = useRef(0);
+  const clearNextTimer = () => {
+    if (nextTimer.current) clearTimeout(nextTimer.current);
+    nextTimer.current = null;
+  };
+  useEffect(() => clearNextTimer, []);
+
   const loadPuzzle = useCallback(
     async (index: number) => {
+      const run = runId.current;
       const p = await trainer.rushPuzzle(index, seen.current);
+      if (run !== runId.current) return;
       if (p) seen.current.push(p.id);
+      puzzleStartedAt.current = Date.now();
       puzzleRef.current = p;
       setPuzzle(p);
       advancing.current = false;
@@ -82,11 +95,12 @@ export default function RushScreen() {
       setLocked(true);
       const next = rushRecord(rushRef.current, solved, Date.now());
       updateRush(next);
-      if (p) void trainer.recordAttempt(p, 'rush', s, Date.now() - 1);
+      if (p) void trainer.recordAttempt(p, 'rush', s, puzzleStartedAt.current);
       if (next.finished) {
         void finishRun(next);
       } else {
-        setTimeout(() => void loadPuzzle(next.index), solved ? 250 : 700);
+        clearNextTimer();
+        nextTimer.current = setTimeout(() => void loadPuzzle(next.index), solved ? 250 : 700);
       }
     },
     [phase, trainer, finishRun, loadPuzzle, updateRush],
@@ -120,6 +134,8 @@ export default function RushScreen() {
   }, [phase, finishRun, updateRush, settings.sound, settings.haptics]);
 
   const start = () => {
+    clearNextTimer();
+    runId.current += 1;
     seen.current = [];
     const r = newRush(Date.now());
     updateRush(r);

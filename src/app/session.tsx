@@ -73,15 +73,34 @@ export default function SessionScreen() {
   const recorded = useRef(false);
   const touched = useRef(false);
 
+  // Each load gets a generation number; a slower, older load never overwrites a newer one.
+  const loadGen = useRef(0);
+  const autoNextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const busyRef = useRef(false);
+
+  useEffect(
+    () => () => {
+      if (autoNextTimer.current) clearTimeout(autoNextTimer.current);
+    },
+    [],
+  );
+
   const loadNext = useCallback(async () => {
+    if (autoNextTimer.current) {
+      clearTimeout(autoNextTimer.current);
+      autoNextTimer.current = null;
+    }
+    const gen = ++loadGen.current;
     setLoading(true);
     setResult(null);
     recorded.current = false;
     touched.current = false;
     try {
       const next = await trainer.nextPuzzle(config, seen.current);
+      if (gen !== loadGen.current) return;
       if (config.mode === 'workout') {
         const w = await trainer.progress.getWorkout(config.day);
+        if (gen !== loadGen.current) return;
         if (w) setCount({ done: w.completedIds.length, total: w.puzzleIds.length });
       } else if (config.mode === 'custom') {
         setCount({ done: seen.current.length, total: config.length });
@@ -92,11 +111,13 @@ export default function SessionScreen() {
       } else {
         seen.current.push(next.id);
         startedAt.current = Date.now();
-        setBookmarked(await trainer.progress.isBookmarked(next.id));
+        const marked = await trainer.progress.isBookmarked(next.id);
+        if (gen !== loadGen.current) return;
+        setBookmarked(marked);
         setPuzzle(next);
       }
     } finally {
-      setLoading(false);
+      if (gen === loadGen.current) setLoading(false);
     }
   }, [trainer, config]);
 
@@ -131,7 +152,11 @@ export default function SessionScreen() {
     onFinish: (s) => {
       void record(s).then(() => {
         if (settings.autoNext && s.phase === 'solved' && !s.failed && s.hintsUsed === 0) {
-          setTimeout(() => void loadNext(), 900);
+          if (autoNextTimer.current) clearTimeout(autoNextTimer.current);
+          autoNextTimer.current = setTimeout(() => {
+            autoNextTimer.current = null;
+            void loadNext();
+          }, 900);
         }
       });
     },
@@ -143,15 +168,23 @@ export default function SessionScreen() {
   };
 
   const skip = async () => {
-    // Skipping after interacting counts as a failure; an untouched skip is free.
-    if (ctl.state && !ctl.finished && (touched.current || ctl.state.hintsUsed > 0)) {
-      await record({ ...ctl.state, failed: true });
-    } else if (puzzle && config.mode === 'workout' && !recorded.current) {
-      // An untouched skip is free, but it still uses up the workout slot.
-      await trainer.skipWorkoutPuzzle(config.day, puzzle.id);
-      bumpData();
+    // Ignore repeated taps while a skip is being processed.
+    if (busyRef.current || loading) return;
+    busyRef.current = true;
+    try {
+      // Skipping after interacting counts as a failure; an untouched skip is free.
+      if (ctl.state && !ctl.finished && (touched.current || ctl.state.hintsUsed > 0)) {
+        await record({ ...ctl.state, failed: true });
+      } else if (puzzle && config.mode === 'workout' && !recorded.current) {
+        // An untouched skip is free, but it still uses up the workout slot.
+        recorded.current = true;
+        await trainer.skipWorkoutPuzzle(config.day, puzzle.id);
+        bumpData();
+      }
+      await loadNext();
+    } finally {
+      busyRef.current = false;
     }
-    void loadNext();
   };
 
   const toggleBookmark = async () => {
@@ -358,7 +391,15 @@ export default function SessionScreen() {
           <>
             <IconButton label="Back" glyph="◀" onPress={() => ctl.replay(-1)} disabled={ctl.replayIndex === 0} />
             <IconButton label="Forward" glyph="▶" onPress={() => ctl.replay(1)} disabled={ctl.replayIndex === null} />
-            <IconButton label="Retry" glyph="↺" onPress={ctl.restart} testID="retry" />
+            <IconButton
+              label="Retry"
+              glyph="↺"
+              onPress={() => {
+                setResult(null);
+                ctl.restart();
+              }}
+              testID="retry"
+            />
             <IconButton
               label={bookmarked ? 'Saved' : 'Save'}
               glyph={bookmarked ? '★' : '☆'}
