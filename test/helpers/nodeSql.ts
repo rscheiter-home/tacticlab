@@ -20,7 +20,11 @@ export function nodeSql(path = ':memory:'): Sql & { close(): void } {
   const db = new DatabaseSync(path);
   const norm = <T>(row: unknown) => (row ? ({ ...(row as object) } as T) : null);
   const sql: Sql & { close(): void } = {
-    all: async <T>(q: string, p: SqlParams = []) => db.prepare(q).all(...p).map((r) => norm<T>(r)!) as T[],
+    all: async <T>(q: string, p: SqlParams = []) =>
+      db
+        .prepare(q)
+        .all(...p)
+        .map((r) => norm<T>(r)!) as T[],
     first: async <T>(q: string, p: SqlParams = []) => norm<T>(db.prepare(q).get(...p)),
     run: async (q: string, p: SqlParams = []) => {
       const r = db.prepare(q).run(...p);

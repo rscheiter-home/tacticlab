@@ -35,7 +35,7 @@ export default function ReviewScreen() {
   const [counts, setCounts] = useState({ due: 0, scheduled: 0, graduated: 0 });
   const [puzzles, setPuzzles] = useState<Map<string, PuzzleRecord>>(new Map());
   const [bookmarks, setBookmarks] = useState<string[]>([]);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
 
   useFocusEffect(
     useCallback(() => {
@@ -139,7 +139,11 @@ export default function ReviewScreen() {
           {due.length > 0 && (
             <>
               <SectionTitle>Due now</SectionTitle>
-              {list(due.slice(0, 50).map((d) => ({ id: d.puzzleId, subtitle: d.lapses > 0 ? `Missed ${d.lapses + 1}×` : undefined })))}
+              {list(
+                due
+                  .slice(0, 50)
+                  .map((d) => ({ id: d.puzzleId, subtitle: d.lapses > 0 ? `Missed ${d.lapses + 1}×` : undefined })),
+              )}
             </>
           )}
           {upcoming.length > 0 && (
@@ -167,7 +171,11 @@ export default function ReviewScreen() {
           {list(bookmarks.map((id) => ({ id })))}
         </>
       ) : (
-        <EmptyState glyph="☆" title="No bookmarks yet" message="Tap Save while solving to keep a puzzle for later practice." />
+        <EmptyState
+          glyph="☆"
+          title="No bookmarks yet"
+          message="Tap Save while solving to keep a puzzle for later practice."
+        />
       )}
     </Screen>
   );

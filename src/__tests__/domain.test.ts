@@ -34,7 +34,9 @@ describe('rating', () => {
     expect(updateRating(1500, 50, 1500, 'failed')).toBeCloseTo(1488);
     expect(updateRating(1500, 50, 1500, 'solvedWithHelp')).toBeCloseTo(1500);
     // Beating a much harder puzzle earns more than an easy one.
-    expect(updateRating(1500, 50, 1900, 'solved') - 1500).toBeGreaterThan(updateRating(1500, 50, 1100, 'solved') - 1500);
+    expect(updateRating(1500, 50, 1900, 'solved') - 1500).toBeGreaterThan(
+      updateRating(1500, 50, 1100, 'solved') - 1500,
+    );
   });
 
   it('clamps to the supported range', () => {
@@ -137,7 +139,22 @@ describe('themes', () => {
   it('has unique keys and covers the required categories', () => {
     const keys = THEME_CATEGORIES.map((c) => c.key);
     expect(new Set(keys).size).toBe(keys.length);
-    for (const k of ['fork', 'pin', 'skewer', 'discoveredAttack', 'doubleCheck', 'sacrifice', 'defensiveMove', 'backRankMate', 'mateIn1', 'mateIn2', 'mateIn3plus', 'opening', 'middlegame', 'endgame']) {
+    for (const k of [
+      'fork',
+      'pin',
+      'skewer',
+      'discoveredAttack',
+      'doubleCheck',
+      'sacrifice',
+      'defensiveMove',
+      'backRankMate',
+      'mateIn1',
+      'mateIn2',
+      'mateIn3plus',
+      'opening',
+      'middlegame',
+      'endgame',
+    ]) {
       expect(categoryByKey(k)).toBeDefined();
     }
   });
@@ -185,7 +202,10 @@ describe('training rules', () => {
 describe('settings', () => {
   it('drops invalid values and keeps valid ones', () => {
     expect(sanitizeSettings(null)).toEqual(DEFAULT_SETTINGS);
-    expect(sanitizeSettings({ sound: false, boardTheme: 'nope', workoutMinutes: 7 })).toEqual({ ...DEFAULT_SETTINGS, sound: false });
+    expect(sanitizeSettings({ sound: false, boardTheme: 'nope', workoutMinutes: 7 })).toEqual({
+      ...DEFAULT_SETTINGS,
+      sound: false,
+    });
   });
 });
 
@@ -205,7 +225,12 @@ describe('export format', () => {
     expect(() => parseExport(JSON.stringify(newer), 1)).toThrow(/newer/);
     const missing = buildExport({ kv: [] }, app, null, new Date(0));
     expect(() => parseExport(JSON.stringify(missing), 1)).toThrow(/missing/);
-    const badValue = buildExport({ ...tables, kv: [{ key: 'x', value: { nested: true } as never }] }, app, null, new Date(0));
+    const badValue = buildExport(
+      { ...tables, kv: [{ key: 'x', value: { nested: true } as never }] },
+      app,
+      null,
+      new Date(0),
+    );
     expect(() => parseExport(JSON.stringify(badValue), 1)).toThrow(/unsupported/);
   });
 });

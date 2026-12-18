@@ -39,7 +39,11 @@ export default function SettingsScreen() {
       file.create();
       await file.write(JSON.stringify(data));
       if (await Sharing.isAvailableAsync()) {
-        await Sharing.shareAsync(file.uri, { mimeType: 'application/json', dialogTitle: 'Export progress', UTI: 'public.json' });
+        await Sharing.shareAsync(file.uri, {
+          mimeType: 'application/json',
+          dialogTitle: 'Export progress',
+          UTI: 'public.json',
+        });
       } else {
         Alert.alert('Export saved', file.uri);
       }
@@ -51,59 +55,69 @@ export default function SettingsScreen() {
   };
 
   const importData = async () => {
-    const res = await DocumentPicker.getDocumentAsync({ type: ['application/json', 'public.json', '*/*'], copyToCacheDirectory: true });
+    const res = await DocumentPicker.getDocumentAsync({
+      type: ['application/json', 'public.json', '*/*'],
+      copyToCacheDirectory: true,
+    });
     if (res.canceled || !res.assets[0]) return;
     const text = await new File(res.assets[0].uri).text();
-    Alert.alert('Replace your progress?', 'Importing replaces all current progress on this device with the file contents.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Import',
-        style: 'destructive',
-        onPress: async () => {
-          setBusy('import');
-          try {
-            const n = await trainer.importProgress(text);
-            updateSettings(await trainer.settings());
-            bumpData();
-            Alert.alert('Import complete', `Restored ${n.toLocaleString()} puzzle attempts.`);
-          } catch (e) {
-            Alert.alert('Import failed', e instanceof ImportError ? e.message : `Unexpected error: ${(e as Error).message}`);
-          } finally {
-            setBusy(null);
-          }
+    Alert.alert(
+      'Replace your progress?',
+      'Importing replaces all current progress on this device with the file contents.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Import',
+          style: 'destructive',
+          onPress: async () => {
+            setBusy('import');
+            try {
+              const n = await trainer.importProgress(text);
+              updateSettings(await trainer.settings());
+              bumpData();
+              Alert.alert('Import complete', `Restored ${n.toLocaleString()} puzzle attempts.`);
+            } catch (e) {
+              Alert.alert(
+                'Import failed',
+                e instanceof ImportError ? e.message : `Unexpected error: ${(e as Error).message}`,
+              );
+            } finally {
+              setBusy(null);
+            }
+          },
         },
-      },
-    ]);
+      ],
+    );
   };
 
   const reset = () =>
-    Alert.alert('Reset all progress?', 'This permanently deletes your rating, history, reviews and bookmarks on this device. Settings are kept. Consider exporting first.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Reset',
-        style: 'destructive',
-        onPress: async () => {
-          await trainer.resetProgress();
-          bumpData();
-        },
-      },
-    ]);
-
-  const recalibrate = () =>
     Alert.alert(
-      'Set your level',
-      'Choose a new starting rating. Your history is kept.',
+      'Reset all progress?',
+      'This permanently deletes your rating, history, reviews and bookmarks on this device. Settings are kept. Consider exporting first.',
       [
-        ...STARTING_LEVELS.map((l) => ({
-          text: `${l.label} (~${l.rating})`,
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
           onPress: async () => {
-            await trainer.completeOnboarding(l.rating);
+            await trainer.resetProgress();
             bumpData();
           },
-        })),
-        { text: 'Cancel', style: 'cancel' as const },
+        },
       ],
     );
+
+  const recalibrate = () =>
+    Alert.alert('Set your level', 'Choose a new starting rating. Your history is kept.', [
+      ...STARTING_LEVELS.map((l) => ({
+        text: `${l.label} (~${l.rating})`,
+        onPress: async () => {
+          await trainer.completeOnboarding(l.rating);
+          bumpData();
+        },
+      })),
+      { text: 'Cancel', style: 'cancel' as const },
+    ]);
 
   return (
     <Screen>
@@ -143,9 +157,21 @@ export default function SettingsScreen() {
                   borderColor: sel ? c.accent : 'transparent',
                 }}
               >
-                <View style={{ width: 52, height: 52, borderRadius: radius.sm, overflow: 'hidden', flexDirection: 'row', flexWrap: 'wrap' }}>
+                <View
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: radius.sm,
+                    overflow: 'hidden',
+                    flexDirection: 'row',
+                    flexWrap: 'wrap',
+                  }}
+                >
                   {[0, 1, 2, 3].map((i) => (
-                    <View key={i} style={{ width: 26, height: 26, backgroundColor: i === 0 || i === 3 ? th.light : th.dark }} />
+                    <View
+                      key={i}
+                      style={{ width: 26, height: 26, backgroundColor: i === 0 || i === 3 ? th.light : th.dark }}
+                    />
                   ))}
                 </View>
               </View>
@@ -171,7 +197,11 @@ export default function SettingsScreen() {
         </View>
       </View>
       <Card style={{ marginTop: space.lg, paddingVertical: space.xs }}>
-        <SwitchRow title="Board coordinates" value={settings.showCoordinates} onChange={(v) => updateSettings({ showCoordinates: v })} />
+        <SwitchRow
+          title="Board coordinates"
+          value={settings.showCoordinates}
+          onChange={(v) => updateSettings({ showCoordinates: v })}
+        />
         <Divider />
         <SwitchRow
           title="Piece animations"
@@ -211,11 +241,26 @@ export default function SettingsScreen() {
 
       <SectionTitle>Your data</SectionTitle>
       <Card style={{ paddingVertical: space.xs }}>
-        <Row title={busy === 'export' ? 'Exporting…' : 'Export progress'} subtitle="Save a JSON backup you can import later" onPress={exportData} testID="export" />
+        <Row
+          title={busy === 'export' ? 'Exporting…' : 'Export progress'}
+          subtitle="Save a JSON backup you can import later"
+          onPress={exportData}
+          testID="export"
+        />
         <Divider />
-        <Row title={busy === 'import' ? 'Importing…' : 'Import progress'} subtitle="Restore from a backup file" onPress={importData} testID="import" />
+        <Row
+          title={busy === 'import' ? 'Importing…' : 'Import progress'}
+          subtitle="Restore from a backup file"
+          onPress={importData}
+          testID="import"
+        />
         <Divider />
-        <Row title="Reset progress" subtitle="Erase rating, history and reviews" onPress={reset} right={<T color={c.danger}>Reset</T>} />
+        <Row
+          title="Reset progress"
+          subtitle="Erase rating, history and reviews"
+          onPress={reset}
+          right={<T color={c.danger}>Reset</T>}
+        />
       </Card>
       <T variant="caption" muted style={{ marginTop: space.sm }}>
         Everything stays on this device. {APP_NAME} has no accounts, ads, analytics or tracking.
@@ -231,7 +276,11 @@ export default function SettingsScreen() {
           right={<T muted>CC0</T>}
         />
         <Divider />
-        <Row title="Puzzle source: Lichess open database" subtitle="database.lichess.org" onPress={() => void Linking.openURL('https://database.lichess.org/#puzzles')} />
+        <Row
+          title="Puzzle source: Lichess open database"
+          subtitle="database.lichess.org"
+          onPress={() => void Linking.openURL('https://database.lichess.org/#puzzles')}
+        />
         <Divider />
         <Row
           title="Credits"

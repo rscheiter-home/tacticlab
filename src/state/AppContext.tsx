@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
 import { ProgressRepo } from '../data/progressRepo';
@@ -40,7 +40,6 @@ export function AppProvider({
   const [dataVersion, setDataVersion] = useState(0);
   const [boot, setBoot] = useState<BootState>({ status: 'loading' });
   const system = useColorScheme();
-  const settingsRef = useRef(settings);
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +49,6 @@ export function AppProvider({
         const t = new Trainer(new PuzzleRepo(sql), new ProgressRepo(sql));
         const [s, p] = await Promise.all([t.settings(), t.player()]);
         if (cancelled) return;
-        settingsRef.current = s;
         setSettings(s);
         setPlayer(p);
         setTrainer(t);
@@ -66,15 +64,14 @@ export function AppProvider({
 
   useEffect(() => onBoot?.(boot), [boot, onBoot]);
 
-  const updateSettings = useCallback(
-    (patch: Partial<Settings>) => {
-      const next = { ...settingsRef.current, ...patch };
-      settingsRef.current = next;
-      setSettings(next);
-      void trainer?.saveSettings(next);
-    },
-    [trainer],
-  );
+  const updateSettings = useCallback((patch: Partial<Settings>) => {
+    setSettings((prev) => ({ ...prev, ...patch }));
+  }, []);
+
+  // Persist settings whenever they change (the first save after boot is a harmless no-op).
+  useEffect(() => {
+    if (trainer) void trainer.saveSettings(settings);
+  }, [trainer, settings]);
 
   const refreshPlayer = useCallback(async () => {
     if (trainer) setPlayer(await trainer.player());

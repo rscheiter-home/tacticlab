@@ -1,5 +1,5 @@
-import type { Square } from 'chess.js';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Chess, type Move, type Square } from 'chess.js';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { applyUci, preparePuzzle, type PuzzleRecord } from '../domain/puzzle';
 import {
@@ -13,7 +13,6 @@ import {
   startSession,
   type SessionState,
 } from '../domain/puzzleSession';
-import { Chess, type Move } from 'chess.js';
 import { haptic, playSound } from './feedback';
 
 /**
@@ -21,7 +20,8 @@ import { haptic, playSound } from './feedback';
  * move and opponent replies, wrong-move flash, sound and haptics.
  */
 
-export type Feedback = { kind: 'idle' } | { kind: 'correct' } | { kind: 'wrong' } | { kind: 'solved' } | { kind: 'revealed' };
+export type Feedback =
+  { kind: 'idle' } | { kind: 'correct' } | { kind: 'wrong' } | { kind: 'solved' } | { kind: 'revealed' };
 
 export interface ControllerOptions {
   sound: boolean;
@@ -52,7 +52,9 @@ export function usePuzzleController(puzzle: PuzzleRecord | null, opts: Controlle
   const [wrongSquare, setWrongSquare] = useState<Square | null>(null);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const optsRef = useRef(opts);
-  optsRef.current = opts;
+  useLayoutEffect(() => {
+    optsRef.current = opts;
+  });
   const [restartKey, setRestartKey] = useState(0);
   const finishedRef = useRef(false);
   const mistakeRef = useRef(false);
@@ -70,6 +72,9 @@ export function usePuzzleController(puzzle: PuzzleRecord | null, opts: Controlle
     clearTimers();
     finishedRef.current = false;
     mistakeRef.current = false;
+    // This effect owns the puzzle's timers (an external system), so it also
+    // resets the per-puzzle UI state that those timers drive.
+    /* eslint-disable react-hooks/set-state-in-effect */
     setFeedback({ kind: 'idle' });
     setReplayIndex(null);
     setWrongSquare(null);
@@ -91,12 +96,16 @@ export function usePuzzleController(puzzle: PuzzleRecord | null, opts: Controlle
     setDisplayFen(puzzle.fen);
     setDisplayLastMove(null);
     setBusy(true);
-    later(() => {
-      setDisplayFen(null);
-      setDisplayLastMove(null);
-      setBusy(false);
-      playSound(moveSound(prepared.setupMove), optsRef.current.sound);
-    }, optsRef.current.animations ? 500 : 50);
+    later(
+      () => {
+        setDisplayFen(null);
+        setDisplayLastMove(null);
+        setBusy(false);
+        playSound(moveSound(prepared.setupMove), optsRef.current.sound);
+      },
+      optsRef.current.animations ? 500 : 50,
+    );
+    /* eslint-enable react-hooks/set-state-in-effect */
     return clearTimers;
   }, [puzzle, restartKey]);
 
@@ -188,10 +197,13 @@ export function usePuzzleController(puzzle: PuzzleRecord | null, opts: Controlle
     setState({ ...next, fen: fens[startIdx]! });
     setFeedback({ kind: 'revealed' });
     moves.forEach((m, i) => {
-      later(() => {
-        setState({ ...next, fen: fens[startIdx + i + 1]!, lastMove: { from: m.from, to: m.to } });
-        playSound(moveSound(m), optsRef.current.sound);
-      }, 350 + i * 700);
+      later(
+        () => {
+          setState({ ...next, fen: fens[startIdx + i + 1]!, lastMove: { from: m.from, to: m.to } });
+          playSound(moveSound(m), optsRef.current.sound);
+        },
+        350 + i * 700,
+      );
     });
     later(() => setState(next), 350 + moves.length * 700);
     finish(next);

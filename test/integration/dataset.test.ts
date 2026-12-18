@@ -67,7 +67,12 @@ describe('production puzzle database', () => {
     const repo = new PuzzleRepo(sql);
     const t0 = performance.now();
     for (let i = 0; i < 100; i++) {
-      const p = await repo.findOne({ targetRating: 600 + i * 20, window: 50, preferUnseen: true, tags: i % 2 ? ['fork'] : [] });
+      const p = await repo.findOne({
+        targetRating: 600 + i * 20,
+        window: 50,
+        preferUnseen: true,
+        tags: i % 2 ? ['fork'] : [],
+      });
       expect(p).not.toBeNull();
     }
     const perQuery = (performance.now() - t0) / 100;

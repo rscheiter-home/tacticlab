@@ -94,7 +94,7 @@ export default function TrainScreen() {
           Puzzles matched to your level, getting harder as you improve.
         </T>
         <View style={[styles.heroCta, { backgroundColor: c.accentText }]}>
-          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15 }}>Play  ▶</Text>
+          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15 }}>Play ▶</Text>
         </View>
       </Card>
 
@@ -135,7 +135,13 @@ export default function TrainScreen() {
             onPress={startWorkout}
             testID="start-workout"
             accessibilityLabel={workoutStarted ? 'Continue daily workout' : 'Start daily workout'}
-            style={{ marginTop: space.md, backgroundColor: c.accentSoft, borderColor: c.accentSoft, paddingVertical: space.md, alignItems: 'center' }}
+            style={{
+              marginTop: space.md,
+              backgroundColor: c.accentSoft,
+              borderColor: c.accentSoft,
+              paddingVertical: space.md,
+              alignItems: 'center',
+            }}
           >
             <T variant="bodyStrong" color={c.accent}>
               {starting ? 'Preparing…' : workoutStarted ? 'Continue workout' : 'Start workout'}
@@ -174,8 +180,20 @@ export default function TrainScreen() {
           onPress={() => router.push('/rush')}
           testID="mode-rush"
         />
-        <ModeTile glyph="🧩" title="Themes" subtitle="Forks, pins, mates…" onPress={() => router.navigate('/explore')} testID="mode-themes" />
-        <ModeTile glyph="🎛" title="Custom" subtitle="Your own mix" onPress={() => router.push('/custom')} testID="mode-custom" />
+        <ModeTile
+          glyph="🧩"
+          title="Themes"
+          subtitle="Forks, pins, mates…"
+          onPress={() => router.navigate('/explore')}
+          testID="mode-themes"
+        />
+        <ModeTile
+          glyph="🎛"
+          title="Custom"
+          subtitle="Your own mix"
+          onPress={() => router.push('/custom')}
+          testID="mode-custom"
+        />
         <ModeTile
           glyph="★"
           title="Bookmarks"
@@ -236,7 +254,14 @@ const styles = StyleSheet.create({
     paddingVertical: space.sm + 2,
     borderRadius: radius.pill,
   },
-  badge: { minWidth: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', paddingHorizontal: space.sm },
+  badge: {
+    minWidth: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: space.sm,
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   tile: { width: '47.5%', flexGrow: 1 },
 });

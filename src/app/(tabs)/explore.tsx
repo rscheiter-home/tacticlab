@@ -40,7 +40,8 @@ export default function ExploreScreen() {
     }, [trainer, dataVersion]),
   );
 
-  const start = (cat: ThemeCategory) => router.push({ pathname: '/session', params: { mode: 'theme', theme: cat.key } });
+  const start = (cat: ThemeCategory) =>
+    router.push({ pathname: '/session', params: { mode: 'theme', theme: cat.key } });
 
   return (
     <Screen>
@@ -92,7 +93,10 @@ export default function ExploreScreen() {
                         right={
                           acc !== null ? (
                             <View style={{ width: 54 }}>
-                              <ProgressBar value={acc} color={acc < 0.5 ? c.danger : acc < 0.7 ? c.warning : c.success} />
+                              <ProgressBar
+                                value={acc}
+                                color={acc < 0.5 ? c.danger : acc < 0.7 ? c.warning : c.success}
+                              />
                             </View>
                           ) : undefined
                         }

@@ -34,13 +34,19 @@ export default function RushScreen() {
   const [phase, setPhase] = useState<'intro' | 'playing' | 'done'>('intro');
   const [rush, setRush] = useState<RushState>(newRush(0));
   const [puzzle, setPuzzle] = useState<PuzzleRecord | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const [best, setBest] = useState<number | null>(null);
   const [newBest, setNewBest] = useState(false);
   const seen = useRef<string[]>([]);
   const rushRef = useRef(rush);
-  rushRef.current = rush;
+  const updateRush = useCallback((r: RushState) => {
+    rushRef.current = r;
+    setRush(r);
+  }, []);
+  const puzzleRef = useRef<PuzzleRecord | null>(null);
+  // The ref guards against double-reporting within one tick; the state locks the board.
   const advancing = useRef(false);
+  const [locked, setLocked] = useState(false);
 
   useEffect(() => {
     void trainer.progress.personalBest('rush').then((b) => setBest(b?.score ?? null));
@@ -50,8 +56,10 @@ export default function RushScreen() {
     async (index: number) => {
       const p = await trainer.rushPuzzle(index, seen.current);
       if (p) seen.current.push(p.id);
+      puzzleRef.current = p;
       setPuzzle(p);
       advancing.current = false;
+      setLocked(false);
     },
     [trainer],
   );
@@ -71,8 +79,9 @@ export default function RushScreen() {
     (solved: boolean, s: SessionState, p: PuzzleRecord | null) => {
       if (advancing.current || phase !== 'playing') return;
       advancing.current = true;
+      setLocked(true);
       const next = rushRecord(rushRef.current, solved, Date.now());
-      setRush(next);
+      updateRush(next);
       if (p) void trainer.recordAttempt(p, 'rush', s, Date.now() - 1);
       if (next.finished) {
         void finishRun(next);
@@ -80,11 +89,9 @@ export default function RushScreen() {
         setTimeout(() => void loadPuzzle(next.index), solved ? 250 : 700);
       }
     },
-    [phase, trainer, finishRun, loadPuzzle],
+    [phase, trainer, finishRun, loadPuzzle, updateRush],
   );
 
-  const puzzleRef = useRef(puzzle);
-  puzzleRef.current = puzzle;
   const ctl = usePuzzleController(phase === 'playing' ? puzzle : null, {
     sound: settings.sound,
     haptics: settings.haptics,
@@ -103,19 +110,19 @@ export default function RushScreen() {
       setNow(t);
       if (rushTimeLeft(rushRef.current, t) <= 0 && !rushRef.current.finished) {
         const final = { ...rushRef.current, finished: true };
-        setRush(final);
+        updateRush(final);
         playSound('error', settings.sound);
         haptic('error', settings.haptics);
         void finishRun(final);
       }
     }, 250);
     return () => clearInterval(id);
-  }, [phase, finishRun, settings.sound, settings.haptics]);
+  }, [phase, finishRun, updateRush, settings.sound, settings.haptics]);
 
   const start = () => {
     seen.current = [];
     const r = newRush(Date.now());
-    setRush(r);
+    updateRush(r);
     setNow(r.startedAt);
     setNewBest(false);
     setPhase('playing');
@@ -123,7 +130,13 @@ export default function RushScreen() {
   };
 
   const close = (
-    <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close Puzzle Rush" testID="close-rush">
+    <Pressable
+      onPress={() => router.back()}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel="Close Puzzle Rush"
+      testID="close-rush"
+    >
       <Text style={{ fontSize: 22, color: c.text }}>✕</Text>
     </Pressable>
   );
@@ -179,7 +192,12 @@ export default function RushScreen() {
             {mm}:{ss}
           </T>
         </View>
-        <View style={{ flexDirection: 'row', gap: 4 }} accessible accessibilityLabel={`${rush.strikes} of ${RUSH_MAX_STRIKES} strikes`} testID="rush-strikes">
+        <View
+          style={{ flexDirection: 'row', gap: 4 }}
+          accessible
+          accessibilityLabel={`${rush.strikes} of ${RUSH_MAX_STRIKES} strikes`}
+          testID="rush-strikes"
+        >
           {Array.from({ length: RUSH_MAX_STRIKES }, (_, i) => (
             <View key={i} style={[styles.strike, { backgroundColor: i < rush.strikes ? c.danger : c.surfaceAlt }]} />
           ))}
@@ -199,7 +217,7 @@ export default function RushScreen() {
           orientation={color}
           size={boardSize}
           theme={BOARD_THEMES[settings.boardTheme]}
-          movable={!ctl.finished && !ctl.busy && !advancing.current ? color : null}
+          movable={!ctl.finished && !ctl.busy && !locked ? color : null}
           onMove={ctl.onMove}
           lastMove={ctl.lastMove}
           marker={ctl.wrongSquare ? { square: ctl.wrongSquare, kind: 'bad' } : null}
@@ -214,7 +232,13 @@ export default function RushScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.md },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space.lg,
+    paddingBottom: space.sm,
+    gap: space.md,
+  },
   strike: { width: 14, height: 14, borderRadius: 7 },
   score: {
     alignItems: 'center',

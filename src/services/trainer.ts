@@ -197,12 +197,7 @@ export class Trainer {
         const next = onAttempt(existing, puzzle.id, o, now);
         if (next && next !== existing) await this.progress.saveReview(next);
       }
-      if (mode === 'workout' && workoutDay) {
-        const w = await this.progress.getWorkout(workoutDay);
-        if (w && !w.completedIds.includes(puzzle.id)) {
-          await this.progress.saveWorkout({ ...w, completedIds: [...w.completedIds, puzzle.id] }, now);
-        }
-      }
+      if (mode === 'workout' && workoutDay) await this.markWorkoutDoneInTx(workoutDay, puzzle.id, now);
       return { outcome: o, rated, ratingBefore: player.rating, ratingAfter };
     });
   }
@@ -230,7 +225,10 @@ export class Trainer {
       const w = Math.max(0, ...cats.map((c) => weak.get(c) ?? 0));
       return reviewPriority(item, now, w);
     };
-    return due.map((d) => ({ d, s: score(d) })).sort((a, b) => b.s - a.s).map((x) => x.d);
+    return due
+      .map((d) => ({ d, s: score(d) }))
+      .sort((a, b) => b.s - a.s)
+      .map((x) => x.d);
   }
 
   async streaks() {
@@ -238,6 +236,19 @@ export class Trainer {
   }
 
   // ------------------------------------------------------------ daily workout
+
+  /** Marks a workout puzzle as done without an attempt (an untouched skip). */
+  async skipWorkoutPuzzle(day: string, puzzleId: string): Promise<void> {
+    const now = this.now();
+    await this.progress.transaction(() => this.markWorkoutDoneInTx(day, puzzleId, now));
+  }
+
+  private async markWorkoutDoneInTx(day: string, puzzleId: string, now: number): Promise<void> {
+    const w = await this.progress.getWorkout(day);
+    if (w && w.puzzleIds.includes(puzzleId) && !w.completedIds.includes(puzzleId)) {
+      await this.progress.saveWorkout({ ...w, completedIds: [...w.completedIds, puzzleId] }, now);
+    }
+  }
 
   today(): string {
     return localDay(this.now());

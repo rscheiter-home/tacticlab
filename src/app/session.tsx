@@ -38,8 +38,16 @@ function sessionTitle(c: SessionConfig): string {
 }
 
 const EMPTY_MESSAGES: Partial<Record<ModeKey, { glyph: string; title: string; message: string }>> = {
-  review: { glyph: '🎉', title: 'All caught up', message: 'No reviews are due. Failed puzzles come back here on a spaced schedule.' },
-  bookmarks: { glyph: '🔖', title: 'No more bookmarks', message: 'Bookmark puzzles while training to practise them here.' },
+  review: {
+    glyph: '🎉',
+    title: 'All caught up',
+    message: 'No reviews are due. Failed puzzles come back here on a spaced schedule.',
+  },
+  bookmarks: {
+    glyph: '🔖',
+    title: 'No more bookmarks',
+    message: 'Bookmark puzzles while training to practise them here.',
+  },
   workout: { glyph: '✅', title: 'Workout complete', message: 'Great work. Come back tomorrow for a new workout.' },
   custom: { glyph: '🏁', title: 'Session complete', message: 'You finished this custom session.' },
 };
@@ -48,7 +56,6 @@ export default function SessionScreen() {
   const params = useLocalSearchParams<SessionParams>();
   // Route params are a fresh object on every render; key the config on its content.
   const paramsKey = JSON.stringify(params);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   const config = useMemo(() => parseConfig(JSON.parse(paramsKey) as SessionParams), [paramsKey]);
   const { trainer, settings, colors: c, bumpData, player } = useApp();
   const insets = useSafeAreaInsets();
@@ -62,7 +69,7 @@ export default function SessionScreen() {
   const [bookmarked, setBookmarked] = useState(false);
   const [count, setCount] = useState({ done: 0, total: 0 });
   const seen = useRef<string[]>([]);
-  const startedAt = useRef(Date.now());
+  const startedAt = useRef(0);
   const recorded = useRef(false);
   const touched = useRef(false);
 
@@ -94,6 +101,8 @@ export default function SessionScreen() {
   }, [trainer, config]);
 
   useEffect(() => {
+    // Fetch-on-mount: loadNext sets a loading flag before its async query.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadNext();
   }, [loadNext]);
 
@@ -137,6 +146,10 @@ export default function SessionScreen() {
     // Skipping after interacting counts as a failure; an untouched skip is free.
     if (ctl.state && !ctl.finished && (touched.current || ctl.state.hintsUsed > 0)) {
       await record({ ...ctl.state, failed: true });
+    } else if (puzzle && config.mode === 'workout' && !recorded.current) {
+      // An untouched skip is free, but it still uses up the workout slot.
+      await trainer.skipWorkoutPuzzle(config.day, puzzle.id);
+      bumpData();
     }
     void loadNext();
   };
@@ -153,7 +166,13 @@ export default function SessionScreen() {
 
   const header = (
     <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
-      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close session" testID="close-session">
+      <Pressable
+        onPress={() => router.back()}
+        hitSlop={12}
+        accessibilityRole="button"
+        accessibilityLabel="Close session"
+        testID="close-session"
+      >
         <Text style={{ fontSize: 22, color: c.text }}>✕</Text>
       </Pressable>
       <View style={{ flex: 1, alignItems: 'center' }}>
@@ -231,8 +250,7 @@ export default function SessionScreen() {
         .join(' · ')
     : '';
   const hint = ctl.hintSquares;
-  const arrows =
-    hint?.to && !ctl.finished ? [{ from: hint.from, to: hint.to, color: 'rgba(230, 160, 0, 0.9)' }] : [];
+  const arrows = hint?.to && !ctl.finished ? [{ from: hint.from, to: hint.to, color: 'rgba(230, 160, 0, 0.9)' }] : [];
   const finished = ctl.finished;
   const total = s?.puzzle.solution.length ?? 0;
 
@@ -242,7 +260,12 @@ export default function SessionScreen() {
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <View style={{ alignItems: 'center' }}>
           <View style={styles.turnRow}>
-            <View style={[styles.turnDot, { backgroundColor: color === 'w' ? '#FFFFFF' : '#1C1B19', borderColor: c.border }]} />
+            <View
+              style={[
+                styles.turnDot,
+                { backgroundColor: color === 'w' ? '#FFFFFF' : '#1C1B19', borderColor: c.border },
+              ]}
+            />
             <T variant="caption" muted>
               {finished ? `Puzzle ${puzzle?.id} · rated ${puzzle?.rating}` : `${side} to move`}
             </T>
@@ -290,7 +313,11 @@ export default function SessionScreen() {
             </View>
             {delta !== null && (
               <View style={[styles.delta, { backgroundColor: delta >= 0 ? c.successSoft : c.dangerSoft }]}>
-                <T variant="bodyStrong" color={delta >= 0 ? c.success : c.danger} style={{ fontVariant: ['tabular-nums'] }}>
+                <T
+                  variant="bodyStrong"
+                  color={delta >= 0 ? c.success : c.danger}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
                   {delta >= 0 ? `+${delta}` : `${delta}`}
                 </T>
               </View>
@@ -299,12 +326,32 @@ export default function SessionScreen() {
         </View>
       </View>
 
-      <View style={[styles.toolbar, { paddingBottom: insets.bottom + space.sm, borderTopColor: c.border, backgroundColor: c.surface }]}>
+      <View
+        style={[
+          styles.toolbar,
+          { paddingBottom: insets.bottom + space.sm, borderTopColor: c.border, backgroundColor: c.surface },
+        ]}
+      >
         {!finished ? (
           <>
-            <IconButton label="Hint" glyph="💡" onPress={() => { touched.current = true; ctl.hint(); }} disabled={ctl.busy || (s?.hintLevel ?? 0) >= 2} testID="hint" />
+            <IconButton
+              label="Hint"
+              glyph="💡"
+              onPress={() => {
+                touched.current = true;
+                ctl.hint();
+              }}
+              disabled={ctl.busy || (s?.hintLevel ?? 0) >= 2}
+              testID="hint"
+            />
             <IconButton label="Solution" glyph="👁" onPress={ctl.reveal} disabled={!s} testID="reveal" />
-            <IconButton label={bookmarked ? 'Saved' : 'Save'} glyph={bookmarked ? '★' : '☆'} onPress={toggleBookmark} active={bookmarked} testID="bookmark" />
+            <IconButton
+              label={bookmarked ? 'Saved' : 'Save'}
+              glyph={bookmarked ? '★' : '☆'}
+              onPress={toggleBookmark}
+              active={bookmarked}
+              testID="bookmark"
+            />
             <IconButton label="Skip" glyph="⏭" onPress={skip} testID="skip" />
           </>
         ) : (
@@ -312,7 +359,12 @@ export default function SessionScreen() {
             <IconButton label="Back" glyph="◀" onPress={() => ctl.replay(-1)} disabled={ctl.replayIndex === 0} />
             <IconButton label="Forward" glyph="▶" onPress={() => ctl.replay(1)} disabled={ctl.replayIndex === null} />
             <IconButton label="Retry" glyph="↺" onPress={ctl.restart} testID="retry" />
-            <IconButton label={bookmarked ? 'Saved' : 'Save'} glyph={bookmarked ? '★' : '☆'} onPress={toggleBookmark} active={bookmarked} />
+            <IconButton
+              label={bookmarked ? 'Saved' : 'Save'}
+              glyph={bookmarked ? '★' : '☆'}
+              onPress={toggleBookmark}
+              active={bookmarked}
+            />
             <IconButton
               label="Lichess"
               glyph="↗"
@@ -329,7 +381,13 @@ export default function SessionScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.md },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space.lg,
+    paddingBottom: space.sm,
+    gap: space.md,
+  },
   turnRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },
   turnDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1 },
   statusCard: {

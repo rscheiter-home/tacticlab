@@ -40,7 +40,9 @@ export function LineChart({ values, height = 140, label }: { values: number[]; h
           ))}
           <Path d={area} fill={c.chart} opacity={0.12} />
           <Path d={d} stroke={c.chart} strokeWidth={2} fill="none" strokeLinejoin="round" />
-          {values.length > 0 && <Circle cx={x(values.length - 1)} cy={y(values[values.length - 1]!)} r={3.5} fill={c.chart} />}
+          {values.length > 0 && (
+            <Circle cx={x(values.length - 1)} cy={y(values[values.length - 1]!)} r={3.5} fill={c.chart} />
+          )}
         </Svg>
       )}
     </View>
@@ -73,8 +75,23 @@ export function BarChart({
             const x0 = i * slot + (slot - bw) / 2;
             return (
               <G key={i}>
-                <Rect x={x0} y={pad.t + h - bh} width={bw} height={Math.max(bh, b.value ? 2 : 0)} rx={4} fill={c.chart} opacity={0.3} />
-                <Rect x={x0} y={pad.t + h - sh} width={bw} height={Math.max(sh, b.secondary ? 2 : 0)} rx={4} fill={c.chart} />
+                <Rect
+                  x={x0}
+                  y={pad.t + h - bh}
+                  width={bw}
+                  height={Math.max(bh, b.value ? 2 : 0)}
+                  rx={4}
+                  fill={c.chart}
+                  opacity={0.3}
+                />
+                <Rect
+                  x={x0}
+                  y={pad.t + h - sh}
+                  width={bw}
+                  height={Math.max(sh, b.secondary ? 2 : 0)}
+                  rx={4}
+                  fill={c.chart}
+                />
                 <SvgText x={x0 + bw / 2} y={height - 4} fontSize={10} fill={c.textMuted} textAnchor="middle">
                   {b.label}
                 </SvgText>

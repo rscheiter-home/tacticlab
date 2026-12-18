@@ -205,7 +205,9 @@ export function IconButton({
       })}
     >
       <Text style={{ fontSize: 22, color: active ? c.accent : c.text }}>{glyph}</Text>
-      <Text style={[type.caption, { color: active ? c.accent : c.textMuted, marginTop: 2, fontSize: 11 }]}>{label}</Text>
+      <Text style={[type.caption, { color: active ? c.accent : c.textMuted, marginTop: 2, fontSize: 11 }]}>
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -273,7 +275,9 @@ export function Row({
 }) {
   const c = useColors();
   const inner = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md, minHeight: 48 }}>
+    <View
+      style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: space.md, gap: space.md, minHeight: 48 }}
+    >
       <View style={{ flex: 1 }}>
         <T variant="body">{title}</T>
         {subtitle ? (
@@ -288,7 +292,12 @@ export function Row({
   );
   if (!onPress) return inner;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" testID={testID} style={({ pressed }) => pressed && { opacity: 0.6 }}>
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      testID={testID}
+      style={({ pressed }) => pressed && { opacity: 0.6 }}
+    >
       {inner}
     </Pressable>
   );

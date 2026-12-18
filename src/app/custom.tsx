@@ -106,7 +106,13 @@ export default function CustomScreen() {
       <Card style={{ marginTop: space.xl, alignItems: 'center' }}>
         <T muted>{matching === null ? ' ' : `${matching.toLocaleString()} puzzles match`}</T>
       </Card>
-      <Button title="Start session" onPress={start} disabled={matching === 0} style={{ marginTop: space.md }} testID="start-custom" />
+      <Button
+        title="Start session"
+        onPress={start}
+        disabled={matching === 0}
+        style={{ marginTop: space.md }}
+        testID="start-custom"
+      />
     </Screen>
   );
 }

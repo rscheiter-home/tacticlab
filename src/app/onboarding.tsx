@@ -63,7 +63,13 @@ export default function Onboarding() {
       <T variant="caption" muted style={{ marginTop: space.md }}>
         This only sets your starting point. Your puzzle rating adjusts quickly as you solve.
       </T>
-      <Button title="Start training" onPress={start} loading={saving} style={{ marginTop: space.xl }} testID="onboarding-start" />
+      <Button
+        title="Start training"
+        onPress={start}
+        loading={saving}
+        style={{ marginTop: space.xl }}
+        testID="onboarding-start"
+      />
     </Screen>
   );
 }

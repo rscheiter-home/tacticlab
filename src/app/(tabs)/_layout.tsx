@@ -18,23 +18,43 @@ export default function TabLayout() {
     >
       <Tabs.Screen
         name="index"
-        options={{ title: 'Train', tabBarIcon: ({ color }) => <TabIcon name="train" color={color} />, tabBarButtonTestID: 'tab-train' }}
+        options={{
+          title: 'Train',
+          tabBarIcon: ({ color }) => <TabIcon name="train" color={color} />,
+          tabBarButtonTestID: 'tab-train',
+        }}
       />
       <Tabs.Screen
         name="explore"
-        options={{ title: 'Explore', tabBarIcon: ({ color }) => <TabIcon name="explore" color={color} />, tabBarButtonTestID: 'tab-explore' }}
+        options={{
+          title: 'Explore',
+          tabBarIcon: ({ color }) => <TabIcon name="explore" color={color} />,
+          tabBarButtonTestID: 'tab-explore',
+        }}
       />
       <Tabs.Screen
         name="review"
-        options={{ title: 'Review', tabBarIcon: ({ color }) => <TabIcon name="review" color={color} />, tabBarButtonTestID: 'tab-review' }}
+        options={{
+          title: 'Review',
+          tabBarIcon: ({ color }) => <TabIcon name="review" color={color} />,
+          tabBarButtonTestID: 'tab-review',
+        }}
       />
       <Tabs.Screen
         name="progress"
-        options={{ title: 'Progress', tabBarIcon: ({ color }) => <TabIcon name="progress" color={color} />, tabBarButtonTestID: 'tab-progress' }}
+        options={{
+          title: 'Progress',
+          tabBarIcon: ({ color }) => <TabIcon name="progress" color={color} />,
+          tabBarButtonTestID: 'tab-progress',
+        }}
       />
       <Tabs.Screen
         name="settings"
-        options={{ title: 'Settings', tabBarIcon: ({ color }) => <TabIcon name="settings" color={color} />, tabBarButtonTestID: 'tab-settings' }}
+        options={{
+          title: 'Settings',
+          tabBarIcon: ({ color }) => <TabIcon name="settings" color={color} />,
+          tabBarButtonTestID: 'tab-settings',
+        }}
       />
     </Tabs>
   );

@@ -6,7 +6,13 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 type IconName = 'train' | 'explore' | 'review' | 'progress' | 'settings';
 
 export function TabIcon({ name, color, size = 24 }: { name: IconName; color: ColorValue; size?: number }) {
-  const p = { stroke: color, strokeWidth: 1.8, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+  const p = {
+    stroke: color,
+    strokeWidth: 1.8,
+    fill: 'none',
+    strokeLinecap: 'round' as const,
+    strokeLinejoin: 'round' as const,
+  };
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24">
       {name === 'train' && (

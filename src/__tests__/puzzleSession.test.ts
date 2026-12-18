@@ -29,10 +29,32 @@ function rec(id: string, fen: string, moves: string, themes = 'short', rating = 
 }
 
 // Real Lichess puzzles from the fixture set.
-const MATE_IN_1 = rec('03YGJ', '4Rk2/4p2p/1p4pP/2p4q/2Q4b/8/8/3R1K2 b - - 0 37', 'f8e8 c4g8', 'endgame mate mateIn1 oneMove', 735);
-const MATE_IN_2 = rec('02Jjx', '2r3k1/p4p2/1p2p2P/6QP/2r1P3/2q5/P7/1K1R3R b - - 2 29', 'g8f8 d1d8 c8d8 g5d8', 'endgame mate mateIn2 short', 1713);
-const UNDERPROMO = rec('0UGkT', '5N2/1p2R1Pk/2b4P/8/5K2/8/8/q5r1 b - - 0 59', 'h7h6 g7g8n g1g8 e7h7', 'mate mateIn2 promotion underPromotion');
-const CASTLING = rec('035YV', 'r1bk3r/1p3ppp/p7/2b5/P7/4Bp2/1P3PPP/R3KB1R b KQ - 1 14', 'h8e8 e1c1 c8d7 e3c5', 'castling');
+const MATE_IN_1 = rec(
+  '03YGJ',
+  '4Rk2/4p2p/1p4pP/2p4q/2Q4b/8/8/3R1K2 b - - 0 37',
+  'f8e8 c4g8',
+  'endgame mate mateIn1 oneMove',
+  735,
+);
+const MATE_IN_2 = rec(
+  '02Jjx',
+  '2r3k1/p4p2/1p2p2P/6QP/2r1P3/2q5/P7/1K1R3R b - - 2 29',
+  'g8f8 d1d8 c8d8 g5d8',
+  'endgame mate mateIn2 short',
+  1713,
+);
+const UNDERPROMO = rec(
+  '0UGkT',
+  '5N2/1p2R1Pk/2b4P/8/5K2/8/8/q5r1 b - - 0 59',
+  'h7h6 g7g8n g1g8 e7h7',
+  'mate mateIn2 promotion underPromotion',
+);
+const CASTLING = rec(
+  '035YV',
+  'r1bk3r/1p3ppp/p7/2b5/P7/4Bp2/1P3PPP/R3KB1R b KQ - 1 14',
+  'h8e8 e1c1 c8d7 e3c5',
+  'castling',
+);
 const EN_PASSANT = rec(
   '005gP',
   '8/8/3p4/2kP4/1p4P1/2pK4/P7/8 w - - 1 42',

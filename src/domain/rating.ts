@@ -47,12 +47,7 @@ export function clampRating(r: number): number {
   return Math.min(MAX_RATING, Math.max(MIN_RATING, r));
 }
 
-export function updateRating(
-  playerRating: number,
-  games: number,
-  puzzleRating: number,
-  o: Outcome,
-): number {
+export function updateRating(playerRating: number, games: number, puzzleRating: number, o: Outcome): number {
   const delta = kFactor(games) * (outcomeScore(o) - expectedScore(playerRating, puzzleRating));
   return clampRating(playerRating + delta);
 }

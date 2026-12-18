@@ -1,6 +1,11 @@
-import { preparePuzzle } from '../../src/domain/puzzle';
-import { playMove, playOpponent, revealSolution, startSession, type SessionState } from '../../src/domain/puzzleSession';
-import { validatePuzzle } from '../../src/domain/puzzle';
+import { preparePuzzle, validatePuzzle } from '../../src/domain/puzzle';
+import {
+  playMove,
+  playOpponent,
+  revealSolution,
+  startSession,
+  type SessionState,
+} from '../../src/domain/puzzleSession';
 import { DAY_MS } from '../../src/domain/srs';
 import { ProgressRepo } from '../../src/data/progressRepo';
 import { PuzzleRepo } from '../../src/data/puzzleRepo';
@@ -83,7 +88,13 @@ describe('PuzzleRepo selection', () => {
     const repo = new PuzzleRepo(sql, rng(5));
     const seen: string[] = [];
     for (let i = 0; i < 15; i++) {
-      const p = await repo.findOne({ targetRating: 1000, window: 50, minRating: 900, maxRating: 1100, excludeIds: seen });
+      const p = await repo.findOne({
+        targetRating: 1000,
+        window: 50,
+        minRating: 900,
+        maxRating: 1100,
+        excludeIds: seen,
+      });
       expect(p!.rating).toBeGreaterThanOrEqual(900);
       expect(p!.rating).toBeLessThanOrEqual(1100);
       expect(seen).not.toContain(p!.id);
@@ -190,12 +201,17 @@ describe('Trainer', () => {
     expect(t!.themes).toContain('mateIn1');
     const seen: string[] = [];
     for (let i = 0; i < 3; i++) {
-      const c = await trainer.nextPuzzle({ mode: 'custom', minRating: 1000, maxRating: 1400, themes: [], length: 3 }, seen);
+      const c = await trainer.nextPuzzle(
+        { mode: 'custom', minRating: 1000, maxRating: 1400, themes: [], length: 3 },
+        seen,
+      );
       expect(c!.rating).toBeGreaterThanOrEqual(1000);
       expect(c!.rating).toBeLessThanOrEqual(1400);
       seen.push(c!.id);
     }
-    expect(await trainer.nextPuzzle({ mode: 'custom', minRating: 1000, maxRating: 1400, themes: [], length: 3 }, seen)).toBeNull();
+    expect(
+      await trainer.nextPuzzle({ mode: 'custom', minRating: 1000, maxRating: 1400, themes: [], length: 3 }, seen),
+    ).toBeNull();
   });
 
   it('builds a daily workout with due reviews and tracks completion', async () => {
@@ -216,6 +232,14 @@ describe('Trainer', () => {
     const first = (await trainer.nextPuzzle({ mode: 'workout', day: w.day }, []))!;
     await trainer.recordAttempt(first, 'workout', solve(first), now.t, w.day);
     expect((await trainer.todayWorkout())!.completedIds).toEqual([first.id]);
+    // An untouched skip uses up the slot without recording an attempt.
+    const second = (await trainer.nextPuzzle({ mode: 'workout', day: w.day }, []))!;
+    expect(second.id).not.toBe(first.id);
+    const attemptsBefore = (await trainer.progress.totals()).attempts;
+    await trainer.skipWorkoutPuzzle(w.day, second.id);
+    await trainer.skipWorkoutPuzzle(w.day, second.id);
+    expect((await trainer.todayWorkout())!.completedIds).toEqual([first.id, second.id]);
+    expect((await trainer.progress.totals()).attempts).toBe(attemptsBefore);
   });
 
   it('tracks bookmarks, streaks and personal bests', async () => {

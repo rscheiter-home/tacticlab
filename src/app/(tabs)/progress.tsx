@@ -86,7 +86,11 @@ export default function ProgressScreen() {
     <Screen>
       <T variant="display">Progress</T>
       {t.attempts === 0 ? (
-        <EmptyState glyph="📈" title="Your stats will appear here" message="Solve a few puzzles to see your rating trend, accuracy and strongest themes." />
+        <EmptyState
+          glyph="📈"
+          title="Your stats will appear here"
+          message="Solve a few puzzles to see your rating trend, accuracy and strongest themes."
+        />
       ) : (
         <>
           <Card style={{ marginTop: space.lg }}>
@@ -135,7 +139,10 @@ export default function ProgressScreen() {
           <SectionTitle>Accuracy</SectionTitle>
           <Card>
             <View style={{ flexDirection: 'row' }}>
-              <Stat label="First-try accuracy" value={t.firstTryAttempts ? pct(t.firstTrySolved / t.firstTryAttempts) : '–'} />
+              <Stat
+                label="First-try accuracy"
+                value={t.firstTryAttempts ? pct(t.firstTrySolved / t.firstTryAttempts) : '–'}
+              />
               <Stat label="Overall" value={pct(t.solved / t.attempts)} hint="clean solves" />
             </View>
             <View style={{ flexDirection: 'row', marginTop: space.lg }}>

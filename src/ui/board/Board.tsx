@@ -2,8 +2,7 @@ import { Chess, type Square } from 'chess.js';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
-import Svg, { Circle, Defs, Line, Marker, Path, Rect } from 'react-native-svg';
-import { SvgXml } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, Marker, Path, Rect, SvgXml } from 'react-native-svg';
 
 import type { BoardTheme } from '../theme';
 import { CBURNETT } from './pieceSvgs';
@@ -45,7 +44,11 @@ const PieceView = memo(function PieceView({
   size: number;
   orientation: 'w' | 'b';
   animate: boolean;
-  dragging: { id: string; x: ReturnType<typeof useSharedValue<number>>; y: ReturnType<typeof useSharedValue<number>> } | null;
+  dragging: {
+    id: string;
+    x: ReturnType<typeof useSharedValue<number>>;
+    y: ReturnType<typeof useSharedValue<number>>;
+  } | null;
 }) {
   const target = squareToXY(piece.square, orientation, size);
   const x = useSharedValue(target.x);
@@ -107,12 +110,6 @@ export function Board({
       return [empty, false];
     }
   }, [fen]);
-  const piecesRef = useRef<BoardPiece[]>([]);
-  const pieces = useMemo(() => {
-    piecesRef.current = reconcilePieces(piecesRef.current, fen);
-    return piecesRef.current;
-  }, [fen]);
-
   const [selected, setSelected] = useState<Square | null>(null);
   const [promotion, setPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -120,11 +117,18 @@ export function Board({
   const dragY = useSharedValue(0);
   const dragStart = useRef<{ square: Square; wasSelected: boolean } | null>(null);
 
-  useEffect(() => {
+  // Piece identities persist across positions so moves animate. Derived
+  // during render from the previous render's pieces (React's "adjust state
+  // when a prop changes" pattern), which also resets the selection.
+  const [tracked, setTracked] = useState(() => ({ fen, movable, pieces: reconcilePieces([], fen) }));
+  let pieces = tracked.pieces;
+  if (tracked.fen !== fen || tracked.movable !== movable) {
+    pieces = tracked.fen !== fen ? reconcilePieces(tracked.pieces, fen) : tracked.pieces;
+    setTracked({ fen, movable, pieces });
     setSelected(null);
     setPromotion(null);
     setDragId(null);
-  }, [fen, movable]);
+  }
 
   const canMove = valid && movable !== null && chess.turn() === movable && !!onMove;
 
@@ -221,7 +225,14 @@ export function Board({
     for (let col = 0; col < 8; col++) {
       const light = (row + col) % 2 === 0;
       squares.push(
-        <Rect key={`${row}-${col}`} x={col * sq} y={row * sq} width={sq} height={sq} fill={light ? theme.light : theme.dark} />,
+        <Rect
+          key={`${row}-${col}`}
+          x={col * sq}
+          y={row * sq}
+          width={sq}
+          height={sq}
+          fill={light ? theme.light : theme.dark}
+        />,
       );
     }
   }
@@ -257,7 +268,10 @@ export function Board({
         </Text>,
         <Text
           key={`r${i}`}
-          style={[styles.coord, { fontSize: coordSize, left: 2, top: i * sq + 1, color: rankLight ? theme.dark : theme.light }]}
+          style={[
+            styles.coord,
+            { fontSize: coordSize, left: 2, top: i * sq + 1, color: rankLight ? theme.dark : theme.light },
+          ]}
         >
           {rankChar}
         </Text>,
@@ -276,7 +290,9 @@ export function Board({
     <View
       style={{ width: size, height: size }}
       accessibilityRole="image"
-      accessibilityLabel={valid ? `Chess board. ${chess.turn() === 'w' ? 'White' : 'Black'} to move.` : 'Chess board loading'}
+      accessibilityLabel={
+        valid ? `Chess board. ${chess.turn() === 'w' ? 'White' : 'Black'} to move.` : 'Chess board loading'
+      }
     >
       <View
         style={StyleSheet.absoluteFill}
@@ -306,7 +322,15 @@ export function Board({
           {[...targets.entries()].map(([t, capture]) => {
             const { cx, cy } = center(t);
             return capture ? (
-              <Circle key={`t${t}`} cx={cx} cy={cy} r={sq * 0.44} stroke={theme.dot} strokeWidth={sq * 0.08} fill="none" />
+              <Circle
+                key={`t${t}`}
+                cx={cx}
+                cy={cy}
+                r={sq * 0.44}
+                stroke={theme.dot}
+                strokeWidth={sq * 0.08}
+                fill="none"
+              />
             ) : (
               <Circle key={`t${t}`} cx={cx} cy={cy} r={sq * 0.15} fill={theme.dot} />
             );
@@ -320,7 +344,16 @@ export function Board({
           <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>
               {arrows.map((a, i) => (
-                <Marker key={`m${i}`} id={`ah${i}`} viewBox="0 0 10 10" refX="5" refY="5" markerWidth="3" markerHeight="3" orient="auto">
+                <Marker
+                  key={`m${i}`}
+                  id={`ah${i}`}
+                  viewBox="0 0 10 10"
+                  refX="5"
+                  refY="5"
+                  markerWidth="3"
+                  markerHeight="3"
+                  orient="auto"
+                >
                   <Path d="M 0 0 L 10 5 L 0 10 z" fill={a.color} />
                 </Marker>
               ))}
@@ -404,7 +437,11 @@ function PromotionPicker({
   const { x, y } = squareToXY(square, orientation, sq);
   const downward = y === 0;
   return (
-    <Pressable style={[StyleSheet.absoluteFill, styles.promoBackdrop]} onPress={onCancel} accessibilityLabel="Cancel promotion">
+    <Pressable
+      style={[StyleSheet.absoluteFill, styles.promoBackdrop]}
+      onPress={onCancel}
+      accessibilityLabel="Cancel promotion"
+    >
       {PROMO_ORDER.map((p, i) => (
         <Pressable
           key={p}

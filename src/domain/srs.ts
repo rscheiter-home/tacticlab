@@ -90,12 +90,7 @@ export function scheduleReview(item: ReviewItem, o: Outcome, now: number): Revie
  * Called whenever a puzzle is attempted in any mode. Returns the new review
  * item (or null if the puzzle should not be tracked).
  */
-export function onAttempt(
-  existing: ReviewItem | null,
-  puzzleId: string,
-  o: Outcome,
-  now: number,
-): ReviewItem | null {
+export function onAttempt(existing: ReviewItem | null, puzzleId: string, o: Outcome, now: number): ReviewItem | null {
   if (!existing) return o === 'failed' ? newReviewItem(puzzleId, now) : null;
   if (existing.graduated && o !== 'failed') return existing;
   return scheduleReview(existing, o, now);

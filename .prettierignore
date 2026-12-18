@@ -1,0 +1,12 @@
+node_modules
+ios
+android
+dist
+data
+pipeline/.venv
+assets
+test/fixtures
+src/ui/board/pieceSvgs.ts
+src/data/datasetInfo.ts
+uv.lock
+*.db
