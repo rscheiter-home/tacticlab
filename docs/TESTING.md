@@ -76,10 +76,14 @@ On 2026-12-17, with CocoaPods 1.17.0 installed, `npx expo run:ios --configuratio
 
 On 2026-12-17 a Release build was signed with the owner's paid team, installed on a physical iPhone 17 with `xcrun devicectl`, and launched. Build 1.0.0 (1) was archived and uploaded to App Store Connect (upload succeeded; dSYM warnings for prebuilt React Native frameworks only). Build 2 (new icon) was uploaded and installed on the same iPhone the same day. Note: Homebrew's `rsync` on PATH breaks `xcodebuild -exportArchive` with "Copy failed"; run it with `/usr/bin` first on PATH.
 
+### Android release APK (emulator)
+
+On 2026-12-17 the signed release APK (1.0.0, versionCode 1, 108 MB, all four ABIs) was installed on an Android 16 emulator (Pixel 7 profile, Google APIs arm64 image). It launched in about 1.4 s and showed onboarding; an adaptive puzzle rendered flipped for Black with the setup move highlighted; Solution revealed the line (rating -17); Retry and tapping the moves solved it, with the opponent's reply played automatically; Next loaded a new puzzle; Rush started with timer and strikes; Explore, Review (missed puzzle scheduled), Progress (rating, streak, chart) and Settings rendered; the Android back button returned home; the adaptive launcher icon displayed correctly. Logcat showed no crashes or JavaScript errors. Not tested: a physical Android phone, drag moves, sound and haptics, export and import on Android.
+
 ### Not yet verified
 
 - Importing a progress file through the document picker (the import logic is covered by the integration round-trip test, but the picker flow was not exercised)
 - Sound and haptics (the simulator does not produce haptics; sound output was not checked)
 - VoiceOver navigation
-- Using the app on the physical iPhone beyond launch, and Android
+- Using the app on the physical iPhone beyond launch, and any physical Android phone
 - End-to-end UI automation: no Maestro or Detox setup yet (neither is installed; adding one is a future step)
