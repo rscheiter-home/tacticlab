@@ -15,21 +15,21 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 
 ### Release readiness checklist
 
-| Item                                                    | Status                                                                                                             |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Typecheck, lint, format, unit and integration tests     | Done, all passing                                                                                                  |
-| App icon and splash                                     | Done (generated from the Cburnett knight)                                                                          |
-| Offline operation                                       | By design: no network code at runtime. Not tested in airplane mode on a device                                     |
-| Performance                                             | Puzzle selection under 5 ms on the full database (tested). UI felt smooth on the simulator; not profiled           |
-| Dependency and data license review                      | Done, see [LICENSES.md](LICENSES.md)                                                                               |
-| Install instructions for iPhone and Android             | Written in the README; not yet carried out                                                                         |
-| Standalone iOS build                                    | Done: build 1.0.0 (1) uploaded to App Store Connect on 2026-12-17; Release build installed on a physical iPhone 17 |
-| Physical iPhone testing                                 | Not done                                                                                                           |
-| Android build and testing                               | Not done                                                                                                           |
-| Accessibility audit (VoiceOver, Dynamic Type, contrast) | Labels and roles are in place; no audit yet                                                                        |
-| End-to-end UI automation                                | Not set up                                                                                                         |
-| Project license                                         | Open decision for the product owner                                                                                |
-| Independent code review                                 | Done; five bugs found and fixed (see TESTING.md)                                                                   |
+| Item                                                    | Status                                                                                                                      |
+| ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Typecheck, lint, format, unit and integration tests     | Done, all passing                                                                                                           |
+| App icon and splash                                     | Done (generated from the Cburnett knight)                                                                                   |
+| Offline operation                                       | By design: no network code at runtime. Not tested in airplane mode on a device                                              |
+| Performance                                             | Puzzle selection under 5 ms on the full database (tested). UI felt smooth on the simulator; not profiled                    |
+| Dependency and data license review                      | Done, see [LICENSES.md](LICENSES.md)                                                                                        |
+| Install instructions for iPhone and Android             | Written in the README; not yet carried out                                                                                  |
+| Standalone iOS build                                    | Done: builds 1.0.0 (1) and (2) uploaded to App Store Connect on 2026-12-17; Release build installed on a physical iPhone 17 |
+| Physical iPhone testing                                 | Not done                                                                                                                    |
+| Android build and testing                               | Not done                                                                                                                    |
+| Accessibility audit (VoiceOver, Dynamic Type, contrast) | Labels and roles are in place; no audit yet                                                                                 |
+| End-to-end UI automation                                | Not set up                                                                                                                  |
+| Project license                                         | Open decision for the product owner                                                                                         |
+| Independent code review                                 | Done; five bugs found and fixed (see TESTING.md)                                                                            |
 
 ## Known limitations
 
