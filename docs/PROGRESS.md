@@ -4,14 +4,14 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 
 ## Milestones
 
-| #   | Milestone                                                                                                                                             | Status                                                                                                                   |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Project setup, playable puzzle on the iOS Simulator with a fixture dataset                                                                            | Done                                                                                                                     |
-| 2   | Data pipeline: stream, validate, filter, deterministic sampling, SQLite with indexes and metadata                                                     | Done. 50,000 puzzles built from the full dump, rebuild verified identical                                                |
-| 3   | Board and solving: tap and drag, highlights, animations, promotion, castling, en passant, hints, reveal, replay, alternative mates, sound and haptics | Done. Sound and haptics are implemented but not verified by ear or hand                                                  |
-| 4   | Training modes: adaptive, themes, custom, mistake review (spaced repetition), bookmarks, daily workout, Puzzle Rush                                   | Done. Adaptive, review, workout and Rush verified on the simulator; themes and custom verified by integration tests only |
-| 5   | Progress, settings, export and import, light and dark themes, onboarding                                                                              | Done. Import via the file picker not yet exercised on the simulator                                                      |
-| 6   | Release readiness                                                                                                                                     | Partly done, see below                                                                                                   |
+| #   | Milestone                                                                                                                                             | Status                                                                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| 1   | Project setup, playable puzzle on the iOS Simulator with a fixture dataset                                                                            | Done                                                                               |
+| 2   | Data pipeline: stream, validate, filter, deterministic sampling, SQLite with indexes and metadata                                                     | Done. 50,000 puzzles built from the full dump, rebuild verified identical          |
+| 3   | Board and solving: tap and drag, highlights, animations, promotion, castling, en passant, hints, reveal, replay, alternative mates, sound and haptics | Done. Sound and haptics are implemented but not verified by ear or hand            |
+| 4   | Training modes: adaptive, themes, custom, mistake review (spaced repetition), bookmarks, daily workout, Puzzle Rush                                   | Done. Adaptive, themes, custom, review, workout and Rush verified on the simulator |
+| 5   | Progress, settings, export and import, light and dark themes, onboarding                                                                              | Done. Import via the file picker not yet exercised on the simulator                |
+| 6   | Release readiness                                                                                                                                     | Partly done, see below                                                             |
 
 ### Release readiness checklist
 
