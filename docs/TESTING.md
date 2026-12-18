@@ -49,6 +49,7 @@ Expo Go on an iPhone 17 Pro simulator (iOS 26.5), driven through the simulator's
 - Daily workout start (17 puzzles for 10 minutes) and skip counting
 - Theme session (Skewers): a two-move solve with the opponent reply, +18 rating
 - Custom session builder: difficulty range shown, theme chips, length, live match count (1,339 for Mate in two at My level), session starts with a 0 / 5 counter
+- Promotion: hint arrow, pawn to the last rank opens the picker (queen, knight, rook, bishop), queen promotion gives mate and the puzzle is solved
 - Puzzle Rush: start, setup moves, a correct solve (score 1), strikes, end after 3 strikes, new personal best shown and persisted on the Train tile
 - Explore list with counts, Progress screen with charts, Settings (dark mode, board themes and preview), export to the share sheet (4 KB JSON)
 - Progress persists across app restarts
@@ -59,7 +60,6 @@ Bugs found this way and fixed (each with a regression test where possible): Rush
 
 - Importing a progress file through the document picker (the import logic is covered by the integration round-trip test, but the picker flow was not exercised)
 - Sound and haptics (the simulator does not produce haptics; sound output was not checked)
-- Promotion picker on device (promotion logic is unit tested)
 - VoiceOver navigation
 - Any physical iPhone, a standalone (non Expo Go) build, and Android
 - End-to-end UI automation: no Maestro or Detox setup yet (neither is installed; adding one is a future step)
