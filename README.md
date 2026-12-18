@@ -48,7 +48,7 @@ There are three routes. None of them has been carried out yet for this project (
 
 **2. Standalone build with Xcode (free Apple ID, 7-day signing).** This produces a real app with the puzzle database bundled, running fully offline.
 
-1. Install CocoaPods (not installed on this machine; for example `brew install cocoapods`).
+1. Install CocoaPods (`brew install cocoapods`; installed on the development Mac on 2026-12-17).
 2. Generate the native project and build a Release configuration on the connected phone:
 
    ```bash

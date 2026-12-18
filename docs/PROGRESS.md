@@ -23,7 +23,7 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 | Performance                                             | Puzzle selection under 5 ms on the full database (tested). UI felt smooth on the simulator; not profiled |
 | Dependency and data license review                      | Done, see [LICENSES.md](LICENSES.md)                                                                     |
 | Install instructions for iPhone and Android             | Written in the README; not yet carried out                                                               |
-| Standalone iOS build                                    | Not done: needs CocoaPods (or EAS), which requires approval to install                                   |
+| Standalone iOS build                                    | Done: Release build runs on the simulator. TestFlight upload waiting on Xcode signing with the paid team |
 | Physical iPhone testing                                 | Not done                                                                                                 |
 | Android build and testing                               | Not done                                                                                                 |
 | Accessibility audit (VoiceOver, Dynamic Type, contrast) | Labels and roles are in place; no audit yet                                                              |

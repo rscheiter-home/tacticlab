@@ -68,10 +68,14 @@ Expo Go on an iPhone 17 Pro simulator (iOS 26.5), driven through the simulator's
 
 Bugs found on the simulator and fixed (each with a regression test where possible): Rush crashed on an empty placeholder position; concurrent transactions when a Rush run ended; hinted solves showed as "0 solved"; route params caused a render loop; selection returned nothing for out-of-range targets; workout skips did not count.
 
+### Standalone Release build
+
+On 2026-12-17, with CocoaPods 1.17.0 installed, `npx expo run:ios --configuration Release` built the app with 0 errors (app bundle about 100 MB uncompressed on the simulator, mostly the puzzle database and the Hermes engine). It installed and ran on the iPhone 17 Pro simulator without Expo Go or a dev server. On first launch it copied the bundled puzzle database, showed onboarding, and served an adaptive puzzle.
+
 ### Not yet verified
 
 - Importing a progress file through the document picker (the import logic is covered by the integration round-trip test, but the picker flow was not exercised)
 - Sound and haptics (the simulator does not produce haptics; sound output was not checked)
 - VoiceOver navigation
-- Any physical iPhone, a standalone (non Expo Go) build, and Android
+- Any physical iPhone, and Android
 - End-to-end UI automation: no Maestro or Detox setup yet (neither is installed; adding one is a future step)
