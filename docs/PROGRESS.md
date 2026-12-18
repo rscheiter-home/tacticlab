@@ -29,7 +29,7 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 | Accessibility audit (VoiceOver, Dynamic Type, contrast) | Labels and roles are in place; no audit yet                                                              |
 | End-to-end UI automation                                | Not set up                                                                                               |
 | Project license                                         | Open decision for the product owner                                                                      |
-| Independent code review                                 | Not done yet                                                                                             |
+| Independent code review                                 | Done; five bugs found and fixed (see TESTING.md)                                                         |
 
 ## Known limitations
 
@@ -40,6 +40,7 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 - **Workouts are per calendar day** and cannot be rebuilt once started that day.
 - **Rush difficulty ramp** is fixed (it starts about 600 below the player's rating and climbs 60 points per puzzle, faster after ten); not yet tuned with real players.
 - **Expo Go:** development uses Expo Go, whose floating developer button overlaps the top-right corner (the Rush strike counter) in development only.
+- **Transaction isolation:** transactions are serialised, but single writes outside a transaction (bookmark toggles, settings saves) share the connection and could be rolled back along with a concurrent attempt transaction that fails. No failing transaction has been observed.
 - **Repository size:** the 17 MB puzzle database is committed; future dataset versions will grow the Git history.
 
 ## Future enhancements
