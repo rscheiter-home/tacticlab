@@ -132,10 +132,24 @@ export class PuzzleRepo {
         if (found) return found;
       }
     }
+    // Target outside the dataset's range (e.g. a very strong player): take
+    // the closest-rated puzzles that satisfy the hard bounds.
+    const lo = q.minRating ?? 0;
+    const hi = q.maxRating ?? 10_000;
+    for (const unseenOnly of passes) {
+      const found = await this.pick(lo, hi, q, unseenOnly, q.targetRating);
+      if (found) return found;
+    }
     return null;
   }
 
-  private async pick(lo: number, hi: number, q: PuzzleQuery, unseenOnly: boolean): Promise<PuzzleRecord | null> {
+  private async pick(
+    lo: number,
+    hi: number,
+    q: PuzzleQuery,
+    unseenOnly: boolean,
+    nearest?: number,
+  ): Promise<PuzzleRecord | null> {
     const pivot = Math.floor(this.random() * RND_MAX);
     const exclude = q.excludeIds ?? [];
     const tags = q.tags && q.tags.length ? expandTags(q.tags) : [];
@@ -159,6 +173,11 @@ export class PuzzleRepo {
     if (unseenOnly) where.push('NOT EXISTS (SELECT 1 FROM attempts a WHERE a.puzzle_id = p.id)');
 
     const base = `SELECT ${COLS} FROM ${from} WHERE ${where.join(' AND ')}`;
+    if (nearest !== undefined) {
+      const rows = await this.db.all<PuzzleRow>(`${base} ORDER BY ABS(p.rating - ?) LIMIT 20`, [...params, nearest]);
+      const row = rows[Math.floor(this.random() * rows.length)];
+      return row ? rowToPuzzle(row) : null;
+    }
     const after = await this.db.first<PuzzleRow>(`${base} AND p.rnd >= ? ORDER BY p.rnd LIMIT 1`, [...params, pivot]);
     if (after) return rowToPuzzle(after);
     const before = await this.db.first<PuzzleRow>(`${base} AND p.rnd < ? ORDER BY p.rnd LIMIT 1`, [...params, pivot]);
