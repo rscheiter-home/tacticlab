@@ -43,7 +43,12 @@ export function xyToSquare(x: number, y: number, orientation: 'w' | 'b', size: n
 }
 
 export function piecesFromFen(fen: string): { code: string; square: Square }[] {
-  const chess = new Chess(fen);
+  let chess: Chess;
+  try {
+    chess = new Chess(fen);
+  } catch {
+    return [];
+  }
   const out: { code: string; square: Square }[] = [];
   for (const row of chess.board()) {
     for (const cell of row) {

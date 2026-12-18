@@ -97,7 +97,16 @@ export function Board({
   onInteract,
 }: BoardProps) {
   const sq = size / 8;
-  const chess = useMemo(() => new Chess(fen), [fen]);
+  // An invalid FEN (e.g. while a puzzle is loading) renders an empty, inert board.
+  const [chess, valid] = useMemo((): [Chess, boolean] => {
+    try {
+      return [new Chess(fen), true];
+    } catch {
+      const empty = new Chess();
+      empty.clear();
+      return [empty, false];
+    }
+  }, [fen]);
   const piecesRef = useRef<BoardPiece[]>([]);
   const pieces = useMemo(() => {
     piecesRef.current = reconcilePieces(piecesRef.current, fen);
@@ -117,7 +126,7 @@ export function Board({
     setDragId(null);
   }, [fen, movable]);
 
-  const canMove = movable !== null && chess.turn() === movable && !!onMove;
+  const canMove = valid && movable !== null && chess.turn() === movable && !!onMove;
 
   const targets = useMemo(() => {
     if (!selected) return new Map<Square, boolean>();
@@ -224,6 +233,7 @@ export function Board({
   };
 
   const coords = [];
+  const coordSize = Math.min(11, Math.max(7, sq * 0.17));
   if (showCoordinates) {
     for (let i = 0; i < 8; i++) {
       const fileChar = orientation === 'w' ? 'abcdefgh'[i] : 'hgfedcba'[i];
@@ -233,11 +243,22 @@ export function Board({
       coords.push(
         <Text
           key={`f${i}`}
-          style={[styles.coord, { left: i * sq + sq - 10, top: 7 * sq + sq - 15, color: fileLight ? theme.dark : theme.light }]}
+          style={[
+            styles.coord,
+            {
+              fontSize: coordSize,
+              left: i * sq + sq - coordSize * 0.9,
+              top: 8 * sq - coordSize * 1.45,
+              color: fileLight ? theme.dark : theme.light,
+            },
+          ]}
         >
           {fileChar}
         </Text>,
-        <Text key={`r${i}`} style={[styles.coord, { left: 2, top: i * sq + 1, color: rankLight ? theme.dark : theme.light }]}>
+        <Text
+          key={`r${i}`}
+          style={[styles.coord, { fontSize: coordSize, left: 2, top: i * sq + 1, color: rankLight ? theme.dark : theme.light }]}
+        >
           {rankChar}
         </Text>,
       );
@@ -255,7 +276,7 @@ export function Board({
     <View
       style={{ width: size, height: size }}
       accessibilityRole="image"
-      accessibilityLabel={`Chess board. ${chess.turn() === 'w' ? 'White' : 'Black'} to move.`}
+      accessibilityLabel={valid ? `Chess board. ${chess.turn() === 'w' ? 'White' : 'Black'} to move.` : 'Chess board loading'}
     >
       <View
         style={StyleSheet.absoluteFill}

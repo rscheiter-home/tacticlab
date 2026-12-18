@@ -50,7 +50,7 @@ async function ensurePuzzleFile(dir: Directory): Promise<File> {
   const tmp = new File(dir, `${puzzleDbName()}.tmp`);
   if (tmp.exists) tmp.delete();
   await new File(asset.localUri).copy(tmp);
-  tmp.move(target);
+  await tmp.move(target);
 
   // Remove puzzle databases from older dataset versions.
   for (const entry of dir.list()) {

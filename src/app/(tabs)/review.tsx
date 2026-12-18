@@ -1,9 +1,174 @@
-import { Screen, T } from '../../ui/components';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { View } from 'react-native';
 
-export default function Placeholder() {
+import type { PuzzleRecord } from '../../domain/puzzle';
+import type { ReviewItem } from '../../domain/srs';
+import { categoriesForTags, categoryByKey } from '../../domain/themes';
+import { useApp } from '../../state/AppContext';
+import { Button, Card, Divider, EmptyState, Row, Screen, SectionTitle, Segmented, T } from '../../ui/components';
+import { space } from '../../ui/theme';
+
+type Tab = 'mistakes' | 'bookmarks';
+
+function dueLabel(dueAt: number, now: number): string {
+  const days = Math.ceil((dueAt - now) / 86_400_000);
+  if (days <= 0) return 'Due now';
+  if (days === 1) return 'Due tomorrow';
+  return `Due in ${days} days`;
+}
+
+function puzzleSubtitle(p: PuzzleRecord): string {
+  const cats = categoriesForTags(p.themes)
+    .map((k) => categoryByKey(k))
+    .filter((c) => c && (c.group === 'motif' || c.group === 'mate'))
+    .slice(0, 2)
+    .map((c) => c!.label);
+  return [`Rated ${p.rating}`, ...cats].join(' · ');
+}
+
+export default function ReviewScreen() {
+  const { trainer, dataVersion, colors: c } = useApp();
+  const [tab, setTab] = useState<Tab>('mistakes');
+  const [due, setDue] = useState<ReviewItem[]>([]);
+  const [upcoming, setUpcoming] = useState<ReviewItem[]>([]);
+  const [counts, setCounts] = useState({ due: 0, scheduled: 0, graduated: 0 });
+  const [puzzles, setPuzzles] = useState<Map<string, PuzzleRecord>>(new Map());
+  const [bookmarks, setBookmarks] = useState<string[]>([]);
+  const [now, setNow] = useState(Date.now());
+
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      void (async () => {
+        const t = Date.now();
+        const [d, u, cnt, b] = await Promise.all([
+          trainer.reviewQueue(),
+          trainer.progress.upcomingReviews(t, 50),
+          trainer.progress.reviewCounts(t),
+          trainer.progress.bookmarks(),
+        ]);
+        const ids = [...d.slice(0, 50), ...u].map((x) => x.puzzleId).concat(b.map((x) => x.puzzleId));
+        const recs = await trainer.puzzles.getMany([...new Set(ids)]);
+        if (!alive) return;
+        setNow(t);
+        setDue(d);
+        setUpcoming(u);
+        setCounts(cnt);
+        setBookmarks(b.map((x) => x.puzzleId));
+        setPuzzles(new Map(recs.map((p) => [p.id, p])));
+      })();
+      return () => {
+        alive = false;
+      };
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [trainer, dataVersion]),
+  );
+
+  const openOne = (id: string, mode: 'single' = 'single') =>
+    router.push({ pathname: '/session', params: { mode, puzzleId: id } });
+
+  const list = (ids: { id: string; subtitle?: string }[]) => (
+    <Card style={{ paddingVertical: space.xs }}>
+      {ids.map((x, i) => {
+        const p = puzzles.get(x.id);
+        return (
+          <View key={x.id}>
+            {i > 0 && <Divider />}
+            <Row
+              title={p ? `Puzzle ${p.id}` : x.id}
+              subtitle={[x.subtitle, p ? puzzleSubtitle(p) : undefined].filter(Boolean).join(' · ')}
+              onPress={() => openOne(x.id)}
+            />
+          </View>
+        );
+      })}
+    </Card>
+  );
+
   return (
     <Screen>
-      <T variant="display">review</T>
+      <T variant="display">Review</T>
+      <T muted style={{ marginTop: 2, marginBottom: space.lg }}>
+        Missed puzzles return on a spaced schedule until they stick.
+      </T>
+      <Segmented<Tab>
+        options={[
+          { value: 'mistakes', label: `Mistakes${counts.due ? ` (${counts.due})` : ''}` },
+          { value: 'bookmarks', label: `Bookmarks${bookmarks.length ? ` (${bookmarks.length})` : ''}` },
+        ]}
+        value={tab}
+        onChange={setTab}
+        testID="review-tabs"
+      />
+
+      {tab === 'mistakes' ? (
+        <>
+          <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
+            <Card style={{ flex: 1 }}>
+              <T variant="number" color={counts.due ? c.danger : c.text}>
+                {counts.due}
+              </T>
+              <T variant="caption" muted>
+                Due now
+              </T>
+            </Card>
+            <Card style={{ flex: 1 }}>
+              <T variant="number">{counts.scheduled}</T>
+              <T variant="caption" muted>
+                Scheduled
+              </T>
+            </Card>
+            <Card style={{ flex: 1 }}>
+              <T variant="number" color={c.success}>
+                {counts.graduated}
+              </T>
+              <T variant="caption" muted>
+                Mastered
+              </T>
+            </Card>
+          </View>
+          {counts.due > 0 ? (
+            <Button
+              title={`Review ${counts.due} puzzle${counts.due === 1 ? '' : 's'}`}
+              onPress={() => router.push({ pathname: '/session', params: { mode: 'review' } })}
+              style={{ marginTop: space.lg }}
+              testID="review-start"
+            />
+          ) : null}
+          {due.length > 0 && (
+            <>
+              <SectionTitle>Due now</SectionTitle>
+              {list(due.slice(0, 50).map((d) => ({ id: d.puzzleId, subtitle: d.lapses > 0 ? `Missed ${d.lapses + 1}×` : undefined })))}
+            </>
+          )}
+          {upcoming.length > 0 && (
+            <>
+              <SectionTitle>Coming up</SectionTitle>
+              {list(upcoming.map((u) => ({ id: u.puzzleId, subtitle: dueLabel(u.dueAt, now) })))}
+            </>
+          )}
+          {counts.due === 0 && counts.scheduled === 0 && (
+            <EmptyState
+              glyph="🎯"
+              title="No mistakes to review"
+              message="When you miss a puzzle, it is scheduled here: tomorrow, then in a few days, then less often as you get it right."
+            />
+          )}
+        </>
+      ) : bookmarks.length > 0 ? (
+        <>
+          <Button
+            title="Practise bookmarks"
+            onPress={() => router.push({ pathname: '/session', params: { mode: 'bookmarks' } })}
+            style={{ marginTop: space.lg }}
+          />
+          <SectionTitle>Saved puzzles</SectionTitle>
+          {list(bookmarks.map((id) => ({ id })))}
+        </>
+      ) : (
+        <EmptyState glyph="☆" title="No bookmarks yet" message="Tap Save while solving to keep a puzzle for later practice." />
+      )}
     </Screen>
   );
 }

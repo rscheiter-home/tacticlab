@@ -48,7 +48,7 @@ export function normalizeCastlingUci(chess: Chess, uci: string): string {
   const target = chess.get(m.to);
   if (piece?.type === 'k' && target?.type === 'r' && target.color === piece.color) {
     const rank = m.from[1];
-    const file = m.to[0] > m.from[0] ? 'g' : 'c';
+    const file = m.to.charCodeAt(0) > m.from.charCodeAt(0) ? 'g' : 'c';
     return `${m.from}${file}${rank}`;
   }
   return uci;

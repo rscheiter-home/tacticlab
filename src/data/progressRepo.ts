@@ -54,7 +54,10 @@ export interface ThemeStat {
 
 export interface Totals {
   attempts: number;
+  /** Clean solves (no mistakes, no hints). */
   solved: number;
+  /** Solved, including with hints. */
+  completed: number;
   uniquePuzzles: number;
   firstTryAttempts: number;
   firstTrySolved: number;
@@ -154,6 +157,7 @@ export class ProgressRepo {
     const t = await this.db.first<{
       attempts: number;
       solved: number;
+      completed: number;
       unique_puzzles: number;
       avg_ms: number | null;
       hint_attempts: number;
@@ -161,6 +165,7 @@ export class ProgressRepo {
     }>(
       `SELECT COUNT(*) AS attempts,
               COALESCE(SUM(outcome = 'solved'), 0) AS solved,
+              COALESCE(SUM(outcome != 'failed'), 0) AS completed,
               COUNT(DISTINCT puzzle_id) AS unique_puzzles,
               AVG(CASE WHEN outcome != 'failed' THEN duration_ms END) AS avg_ms,
               COALESCE(SUM(hints > 0), 0) AS hint_attempts,
@@ -175,6 +180,7 @@ export class ProgressRepo {
     return {
       attempts: t?.attempts ?? 0,
       solved: t?.solved ?? 0,
+      completed: t?.completed ?? 0,
       uniquePuzzles: t?.unique_puzzles ?? 0,
       firstTryAttempts: ft?.n ?? 0,
       firstTrySolved: ft?.solved ?? 0,

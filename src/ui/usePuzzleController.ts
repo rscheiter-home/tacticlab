@@ -34,6 +34,7 @@ export interface ControllerOptions {
 }
 
 const REPLY_DELAY = 450;
+const EMPTY_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 const WRONG_FLASH = 650;
 
 function moveSound(m: Move | null) {
@@ -209,7 +210,8 @@ export function usePuzzleController(puzzle: PuzzleRecord | null, opts: Controlle
     [state, replayIndex],
   );
 
-  let fen = displayFen ?? state?.fen ?? puzzle?.fen ?? '8/8/8/8/8/8/8/8 w - - 0 1';
+  // No puzzle yet: an empty FEN that the board renders as an inert empty board.
+  let fen = displayFen ?? state?.fen ?? puzzle?.fen ?? EMPTY_FEN;
   let lastMove = displayFen ? displayLastMove : (state?.lastMove ?? null);
   if (state && replayIndex !== null) {
     const fens = replayFens(state);
