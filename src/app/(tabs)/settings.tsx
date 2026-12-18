@@ -10,6 +10,7 @@ import { APP_NAME } from '../../config';
 import { DATASET_INFO } from '../../data/datasetInfo';
 import { ImportError } from '../../domain/exportFormat';
 import { STARTING_LEVELS } from '../../domain/rating';
+import { localDay } from '../../domain/stats';
 import type { Appearance, BoardThemeKey } from '../../domain/settings';
 import type { Difficulty } from '../../domain/training';
 import { useApp } from '../../state/AppContext';
@@ -33,7 +34,7 @@ export default function SettingsScreen() {
     setBusy('export');
     try {
       const data = await trainer.exportProgress(appVersion, APP_NAME);
-      const stamp = new Date().toISOString().slice(0, 10);
+      const stamp = localDay(Date.now());
       const file = new File(Paths.cache, `tacticlab-progress-${stamp}.json`);
       if (file.exists) file.delete();
       file.create();
