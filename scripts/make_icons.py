@@ -1,7 +1,7 @@
 """Generate the TacticLab app icon, splash and Android adaptive icon layers.
 
-The artwork is the Cburnett knight (BSD license, see docs/LICENSES.md) on the
-app's green. Requires `rsvg-convert` (librsvg). Run from the repo root:
+The artwork is the Cburnett knight (BSD license, see docs/LICENSES.md) under a
+soft green spotlight with gold sparkles. Requires `rsvg-convert` (librsvg). Run from the repo root:
 
     python3 scripts/make_icons.py
 """
@@ -16,8 +16,6 @@ ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "assets"
 
 GREEN = "#2F6F4E"
-GREEN_DARK = "#24573D"
-LIGHT_SQ = "#3A8360"
 
 # Cburnett white knight, 45x45 viewBox.
 KNIGHT = """
@@ -35,20 +33,43 @@ def knight(size: float, x: float, y: float, fill: str = "#ffffff", stroke: str =
     return f'<g transform="translate({x},{y}) scale({s})">{KNIGHT.format(fill=fill, stroke=stroke)}</g>'
 
 
-def board_pattern(size: int, n: int) -> str:
-    """A faint checkerboard in the lower-left corner, fading out."""
-    sq = size / n
-    cells = []
-    for r in range(n):
-        for c in range(n):
-            if (r + c) % 2 == 0:
-                cells.append(f'<rect x="{c * sq}" y="{r * sq}" width="{sq}" height="{sq}" fill="{LIGHT_SQ}"/>')
+GOLD = "#F2B544"
+GLOW = "#2F6F4E"
+DEEP = "#0F2219"
+
+
+def sparkle(cx: float, cy: float, r: float, opacity: float = 1.0) -> str:
+    """Four-point star, r = tip distance from centre."""
+    w = r * 0.4
+    pts = [(cx, cy - r), (cx + w, cy - w), (cx + r, cy), (cx + w, cy + w), (cx, cy + r), (cx - w, cy + w), (cx - r, cy), (cx - w, cy - w)]
+    d = "M" + " L".join(f"{x:.1f} {y:.1f}" for x, y in pts) + " Z"
+    return f'<path d="{d}" fill="{GOLD}" opacity="{opacity}"/>'
+
+
+def spotlight(size: int) -> str:
+    """Dark green background with a soft glow behind the knight."""
     return (
-        '<defs><radialGradient id="fade" cx="0.2" cy="0.85" r="0.9">'
-        '<stop offset="0" stop-color="#fff" stop-opacity="0.55"/>'
-        '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
-        '<mask id="m"><rect width="100%" height="100%" fill="url(#fade)"/></mask></defs>'
-        f'<g mask="url(#m)">{"".join(cells)}</g>'
+        '<defs><radialGradient id="glow" cx="0.45" cy="0.4" r="0.75">'
+        f'<stop offset="0" stop-color="{GLOW}"/><stop offset="1" stop-color="{DEEP}"/></radialGradient></defs>'
+        f'<rect width="{size}" height="{size}" fill="url(#glow)"/>'
+    )
+
+
+def shadowed(inner: str, scale: float) -> str:
+    return (
+        f'<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%">'
+        f'<feDropShadow dx="0" dy="{20 * scale:.1f}" stdDeviation="{26 * scale:.1f}" flood-color="#000" flood-opacity="0.5"/>'
+        f'</filter></defs><g filter="url(#sh)">{inner}</g>'
+    )
+
+
+def mark(size: int) -> str:
+    """The icon artwork (knight and sparkles) on a size x size canvas, without background."""
+    f = size / 1024
+    return (
+        shadowed(knight(900 * f, 40 * f, 80 * f, fill="#ffffff", stroke=DEEP).replace("stroke-width:1.5", "stroke-width:1.05"), f)
+        + sparkle(830 * f, 195 * f, 105 * f)
+        + sparkle(930 * f, 345 * f, 45 * f, 0.85)
     )
 
 
@@ -77,22 +98,21 @@ def flatten(png: Path) -> None:
 def main() -> None:
     # iOS icon: full bleed, no transparency (iOS applies the rounded mask).
     s = 1024
-    body = board_pattern(s, 8) + knight(660, 182, 150)
-    render(svg(s, body, GREEN), ASSETS / "icon.png", s)
+    render(svg(s, spotlight(s) + mark(s), None), ASSETS / "icon.png", s)
     flatten(ASSETS / "icon.png")
 
     # Splash: green knight on transparent, readable on both the light and dark splash colours.
     render(svg(s, knight(520, 252, 252, fill=GREEN, stroke="#ffffff"), None), ASSETS / "splash-icon.png", s)
 
-    # Android adaptive icon: background and foreground in the 66% safe zone.
+    # Android adaptive icon: background layer, and the artwork shrunk into the 66% safe zone.
     a = 512
-    render(svg(a, board_pattern(a, 8), GREEN), ASSETS / "android-icon-background.png", a)
-    render(svg(a, knight(300, 106, 96), None), ASSETS / "android-icon-foreground.png", a)
+    render(svg(a, spotlight(a), None), ASSETS / "android-icon-background.png", a)
+    render(svg(a, f'<g transform="translate({a * 0.17},{a * 0.17}) scale(0.66)">{mark(a)}</g>', None), ASSETS / "android-icon-foreground.png", a)
     m = 432
     render(svg(m, knight(260, 86, 80, fill="#ffffff", stroke="#ffffff"), None), ASSETS / "android-icon-monochrome.png", m)
 
     # Web favicon.
-    render(svg(48, knight(40, 4, 3), GREEN), ASSETS / "favicon.png", 48)
+    render(svg(48, spotlight(48) + knight(44, 1, 2, stroke=DEEP), None), ASSETS / "favicon.png", 48)
 
 
 if __name__ == "__main__":

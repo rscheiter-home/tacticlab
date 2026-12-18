@@ -12,7 +12,8 @@
       "config": {
         "usesNonExemptEncryption": false
       },
-      "buildNumber": "1"
+      "buildNumber": "2",
+      "appleTeamId": "42FVGMDKL7"
     },
     "android": {
       "adaptiveIcon": {
