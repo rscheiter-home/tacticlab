@@ -24,7 +24,8 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "io.tacticlab.app",
-      "blockedPermissions": ["android.permission.RECORD_AUDIO"]
+      "blockedPermissions": ["android.permission.RECORD_AUDIO"],
+      "versionCode": 1
     },
     "web": {
       "favicon": "./assets/favicon.png"

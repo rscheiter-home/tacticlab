@@ -110,3 +110,12 @@ The project's own license has not been chosen yet. Third-party licenses are list
 1. Bump `expo.ios.buildNumber` in `app.json`, then run `npx expo prebuild --platform ios --no-install` and `cd ios && pod install` (always rerun pod install after prebuild; prebuild can drop the workspace). Prebuild also rewrites the `ios`/`android` scripts in package.json; revert that with `git checkout package.json`.
 2. Archive: `xcodebuild -workspace ios/TacticLab.xcworkspace -scheme TacticLab -configuration Release -destination generic/platform=iOS -archivePath build/TacticLab.xcarchive archive -allowProvisioningUpdates`.
 3. Upload with an ExportOptions.plist (`method` app-store-connect, `destination` upload): `env PATH=/usr/bin:/bin:/usr/sbin:/sbin xcodebuild -exportArchive -archivePath build/TacticLab.xcarchive -exportOptionsPlist ExportOptions.plist -exportPath build/export -allowProvisioningUpdates`. The PATH override avoids Homebrew rsync, which breaks the export.
+
+## Building an Android APK for sideloading
+
+1. Android Studio must be installed (its bundled Java and SDK are used). Set `JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"` and `ANDROID_HOME=~/Library/Android/sdk`.
+2. Bump `expo.android.versionCode` in `app.json`, then `npx expo prebuild --platform android --no-install` and `git checkout package.json`.
+3. In `android/`, run `./gradlew assembleRelease` with the `-Pandroid.injected.signing.*` properties (store.file, store.password, key.alias, key.password) read from `credentials/android-signing.properties`.
+4. The APK is at `android/app/build/outputs/apk/release/app-release.apk`.
+
+The release key lives in `credentials/` (git-ignored). Back it up: Android only installs updates signed with the same key.

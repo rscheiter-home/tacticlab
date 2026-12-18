@@ -48,3 +48,6 @@ __pycache__/
 *.tmp
 /assets/db/*.part
 /e2e/output/
+
+# Local signing keys and passwords (never commit)
+credentials/
