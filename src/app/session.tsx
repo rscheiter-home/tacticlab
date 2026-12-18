@@ -1,0 +1,351 @@
+import * as Linking from 'expo-linking';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { LICHESS_TRAINING_URL } from '../config';
+import type { PuzzleRecord } from '../domain/puzzle';
+import type { SessionState } from '../domain/puzzleSession';
+import { categoriesForTags, categoryByKey } from '../domain/themes';
+import type { ModeKey, SessionConfig } from '../domain/training';
+import type { AttemptResult } from '../services/trainer';
+import { useApp } from '../state/AppContext';
+import { Board } from '../ui/board/Board';
+import { Button, EmptyState, IconButton, Loading, ProgressBar, T } from '../ui/components';
+import { BOARD_THEMES, radius, space } from '../ui/theme';
+import { haptic } from '../ui/feedback';
+import { parseConfig, type SessionParams } from '../ui/sessionParams';
+import { usePuzzleController } from '../ui/usePuzzleController';
+
+function sessionTitle(c: SessionConfig): string {
+  switch (c.mode) {
+    case 'adaptive':
+      return 'Adaptive training';
+    case 'theme':
+      return categoryByKey(c.theme)?.label ?? 'Theme training';
+    case 'custom':
+      return 'Custom session';
+    case 'review':
+      return 'Review mistakes';
+    case 'bookmarks':
+      return 'Bookmarks';
+    case 'workout':
+      return 'Daily workout';
+    case 'single':
+      return 'Puzzle';
+  }
+}
+
+const EMPTY_MESSAGES: Partial<Record<ModeKey, { glyph: string; title: string; message: string }>> = {
+  review: { glyph: '🎉', title: 'All caught up', message: 'No reviews are due. Failed puzzles come back here on a spaced schedule.' },
+  bookmarks: { glyph: '🔖', title: 'No more bookmarks', message: 'Bookmark puzzles while training to practise them here.' },
+  workout: { glyph: '✅', title: 'Workout complete', message: 'Great work. Come back tomorrow for a new workout.' },
+  custom: { glyph: '🏁', title: 'Session complete', message: 'You finished this custom session.' },
+};
+
+export default function SessionScreen() {
+  const params = useLocalSearchParams<SessionParams>();
+  // Route params are a fresh object on every render; key the config on its content.
+  const paramsKey = JSON.stringify(params);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const config = useMemo(() => parseConfig(JSON.parse(paramsKey) as SessionParams), [paramsKey]);
+  const { trainer, settings, colors: c, bumpData, player } = useApp();
+  const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const boardSize = Math.floor(Math.min(width, height * 0.6, 640) / 8) * 8;
+
+  const [puzzle, setPuzzle] = useState<PuzzleRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [exhausted, setExhausted] = useState(false);
+  const [result, setResult] = useState<AttemptResult | null>(null);
+  const [bookmarked, setBookmarked] = useState(false);
+  const [count, setCount] = useState({ done: 0, total: 0 });
+  const seen = useRef<string[]>([]);
+  const startedAt = useRef(Date.now());
+  const recorded = useRef(false);
+  const touched = useRef(false);
+
+  const loadNext = useCallback(async () => {
+    setLoading(true);
+    setResult(null);
+    recorded.current = false;
+    touched.current = false;
+    try {
+      const next = await trainer.nextPuzzle(config, seen.current);
+      if (config.mode === 'workout') {
+        const w = await trainer.progress.getWorkout(config.day);
+        if (w) setCount({ done: w.completedIds.length, total: w.puzzleIds.length });
+      } else if (config.mode === 'custom') {
+        setCount({ done: seen.current.length, total: config.length });
+      }
+      if (!next) {
+        setExhausted(true);
+        setPuzzle(null);
+      } else {
+        seen.current.push(next.id);
+        startedAt.current = Date.now();
+        setBookmarked(await trainer.progress.isBookmarked(next.id));
+        setPuzzle(next);
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [trainer, config]);
+
+  useEffect(() => {
+    void loadNext();
+  }, [loadNext]);
+
+  const record = useCallback(
+    async (s: SessionState) => {
+      if (!puzzle || recorded.current) return;
+      recorded.current = true;
+      const r = await trainer.recordAttempt(
+        puzzle,
+        config.mode,
+        s,
+        startedAt.current,
+        config.mode === 'workout' ? config.day : undefined,
+      );
+      setResult(r);
+      if (config.mode === 'workout') setCount((x) => ({ ...x, done: Math.min(x.total, x.done + 1) }));
+      bumpData();
+    },
+    [puzzle, trainer, config, bumpData],
+  );
+
+  const ctl = usePuzzleController(puzzle, {
+    sound: settings.sound,
+    haptics: settings.haptics,
+    animations: settings.animations,
+    onFinish: (s) => {
+      void record(s).then(() => {
+        if (settings.autoNext && s.phase === 'solved' && !s.failed && s.hintsUsed === 0) {
+          setTimeout(() => void loadNext(), 900);
+        }
+      });
+    },
+  });
+
+  const onMove = (uci: string) => {
+    touched.current = true;
+    ctl.onMove(uci);
+  };
+
+  const skip = async () => {
+    // Skipping after interacting counts as a failure; an untouched skip is free.
+    if (ctl.state && !ctl.finished && (touched.current || ctl.state.hintsUsed > 0)) {
+      await record({ ...ctl.state, failed: true });
+    }
+    void loadNext();
+  };
+
+  const toggleBookmark = async () => {
+    if (!puzzle) return;
+    const next = !bookmarked;
+    setBookmarked(next);
+    await trainer.progress.setBookmark(puzzle.id, next, Date.now());
+    bumpData();
+  };
+
+  if (loading && !puzzle) return <Loading />;
+
+  const header = (
+    <View style={[styles.header, { paddingTop: insets.top + space.xs }]}>
+      <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close session" testID="close-session">
+        <Text style={{ fontSize: 22, color: c.text }}>✕</Text>
+      </Pressable>
+      <View style={{ flex: 1, alignItems: 'center' }}>
+        <T variant="bodyStrong">{sessionTitle(config)}</T>
+        {count.total > 0 && (
+          <T variant="caption" muted>
+            {count.done} / {count.total}
+          </T>
+        )}
+      </View>
+      <View style={{ minWidth: 22, alignItems: 'flex-end' }}>
+        <T variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
+          {Math.round(player.rating)}
+        </T>
+      </View>
+    </View>
+  );
+
+  if (exhausted || (!puzzle && !loading)) {
+    const e = EMPTY_MESSAGES[config.mode] ?? {
+      glyph: '🔍',
+      title: 'No puzzles found',
+      message: 'No puzzles match these settings. Try a wider rating range or other themes.',
+    };
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        {header}
+        <EmptyState {...e} action={<Button title="Done" onPress={() => router.back()} />} />
+      </View>
+    );
+  }
+
+  if (ctl.error) {
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        {header}
+        <EmptyState
+          glyph="⚠️"
+          title="This puzzle could not be loaded"
+          message={ctl.error}
+          action={<Button title="Next puzzle" onPress={() => void loadNext()} />}
+        />
+      </View>
+    );
+  }
+
+  const s = ctl.state;
+  const color = s?.puzzle.playerColor ?? 'w';
+  const side = color === 'w' ? 'White' : 'Black';
+  const status = (() => {
+    switch (ctl.feedback.kind) {
+      case 'wrong':
+        return { title: "That's not it", sub: 'Try again, or ask for a hint.', tone: c.danger };
+      case 'correct':
+        return { title: 'Good move', sub: 'Keep going.', tone: c.success };
+      case 'solved':
+        return s?.failed
+          ? { title: 'Solved, with a mistake', sub: 'Scheduled for review.', tone: c.warning }
+          : s?.hintsUsed
+            ? { title: 'Solved with a hint', sub: 'Nice. Try it clean next time.', tone: c.success }
+            : { title: 'Solved!', sub: 'Excellent.', tone: c.success };
+      case 'revealed':
+        return { title: 'Solution', sub: 'Scheduled for review.', tone: c.textMuted };
+      default:
+        return { title: `Your turn`, sub: `Find the best move for ${side}.`, tone: c.text };
+    }
+  })();
+
+  const delta = result && result.rated ? Math.round(result.ratingAfter - result.ratingBefore) : null;
+  const themeLabels = puzzle
+    ? categoriesForTags(puzzle.themes)
+        .map((k) => categoryByKey(k)?.label)
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(' · ')
+    : '';
+  const hint = ctl.hintSquares;
+  const arrows =
+    hint?.to && !ctl.finished ? [{ from: hint.from, to: hint.to, color: 'rgba(230, 160, 0, 0.9)' }] : [];
+  const finished = ctl.finished;
+  const total = s?.puzzle.solution.length ?? 0;
+
+  return (
+    <View style={{ flex: 1, backgroundColor: c.bg }}>
+      {header}
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <View style={{ alignItems: 'center' }}>
+          <View style={styles.turnRow}>
+            <View style={[styles.turnDot, { backgroundColor: color === 'w' ? '#FFFFFF' : '#1C1B19', borderColor: c.border }]} />
+            <T variant="caption" muted>
+              {finished ? `Puzzle ${puzzle?.id} · rated ${puzzle?.rating}` : `${side} to move`}
+            </T>
+          </View>
+          <Board
+            fen={ctl.fen}
+            orientation={color}
+            size={boardSize}
+            theme={BOARD_THEMES[settings.boardTheme]}
+            movable={!finished && !ctl.busy ? color : null}
+            onMove={onMove}
+            lastMove={ctl.lastMove}
+            hintSquare={hint?.from ?? null}
+            arrows={arrows}
+            marker={
+              ctl.wrongSquare
+                ? { square: ctl.wrongSquare, kind: 'bad' }
+                : ctl.feedback.kind === 'solved' && ctl.lastMove && ctl.replayIndex === null
+                  ? { square: ctl.lastMove.to, kind: 'good' }
+                  : null
+            }
+            showCoordinates={settings.showCoordinates}
+            animate={settings.animations}
+            onInteract={(k) => {
+              touched.current = true;
+              if (k === 'select') haptic('select', settings.haptics);
+            }}
+          />
+          {total > 1 && (
+            <View style={{ width: boardSize, paddingHorizontal: space.lg, marginTop: space.sm }}>
+              <ProgressBar value={(s?.ply ?? 0) / total} color={s?.failed ? c.warning : c.success} />
+            </View>
+          )}
+        </View>
+
+        <View style={{ paddingHorizontal: space.lg, marginTop: space.md, minHeight: 96 }}>
+          <View style={[styles.statusCard, { backgroundColor: c.surface, borderColor: c.border }]}>
+            <View style={{ flex: 1 }}>
+              <T variant="heading" color={status.tone} testID="status-title">
+                {status.title}
+              </T>
+              <T variant="caption" muted style={{ marginTop: 2 }}>
+                {finished && themeLabels ? themeLabels : status.sub}
+              </T>
+            </View>
+            {delta !== null && (
+              <View style={[styles.delta, { backgroundColor: delta >= 0 ? c.successSoft : c.dangerSoft }]}>
+                <T variant="bodyStrong" color={delta >= 0 ? c.success : c.danger} style={{ fontVariant: ['tabular-nums'] }}>
+                  {delta >= 0 ? `+${delta}` : `${delta}`}
+                </T>
+              </View>
+            )}
+          </View>
+        </View>
+      </View>
+
+      <View style={[styles.toolbar, { paddingBottom: insets.bottom + space.sm, borderTopColor: c.border, backgroundColor: c.surface }]}>
+        {!finished ? (
+          <>
+            <IconButton label="Hint" glyph="💡" onPress={() => { touched.current = true; ctl.hint(); }} disabled={ctl.busy || (s?.hintLevel ?? 0) >= 2} testID="hint" />
+            <IconButton label="Solution" glyph="👁" onPress={ctl.reveal} disabled={!s} testID="reveal" />
+            <IconButton label={bookmarked ? 'Saved' : 'Save'} glyph={bookmarked ? '★' : '☆'} onPress={toggleBookmark} active={bookmarked} testID="bookmark" />
+            <IconButton label="Skip" glyph="⏭" onPress={skip} testID="skip" />
+          </>
+        ) : (
+          <>
+            <IconButton label="Back" glyph="◀" onPress={() => ctl.replay(-1)} disabled={ctl.replayIndex === 0} />
+            <IconButton label="Forward" glyph="▶" onPress={() => ctl.replay(1)} disabled={ctl.replayIndex === null} />
+            <IconButton label="Retry" glyph="↺" onPress={ctl.restart} testID="retry" />
+            <IconButton label={bookmarked ? 'Saved' : 'Save'} glyph={bookmarked ? '★' : '☆'} onPress={toggleBookmark} active={bookmarked} />
+            <IconButton
+              label="Lichess"
+              glyph="↗"
+              onPress={() => puzzle && void Linking.openURL(`${LICHESS_TRAINING_URL}${puzzle.id}`)}
+            />
+            <View style={{ flex: 1, paddingLeft: space.sm }}>
+              <Button title="Next" onPress={() => void loadNext()} testID="next-puzzle" loading={loading} />
+            </View>
+          </>
+        )}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingBottom: space.sm, gap: space.md },
+  turnRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: space.sm },
+  turnDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1 },
+  statusCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: space.lg,
+    borderRadius: radius.lg,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  delta: { paddingHorizontal: space.md, paddingVertical: space.xs + 2, borderRadius: radius.pill },
+  toolbar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingTop: space.sm,
+    paddingHorizontal: space.sm,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
+});

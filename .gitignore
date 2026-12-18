@@ -39,3 +39,12 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# TacticLab
+/data/raw/
+/pipeline/.venv/
+/pipeline/.pytest_cache/
+__pycache__/
+*.tmp
+/assets/db/*.part
+/e2e/output/
