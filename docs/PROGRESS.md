@@ -1,0 +1,55 @@
+# Progress
+
+Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTING.md).
+
+## Milestones
+
+| #   | Milestone                                                                                                                                             | Status                                                                                                                   |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 1   | Project setup, playable puzzle on the iOS Simulator with a fixture dataset                                                                            | Done                                                                                                                     |
+| 2   | Data pipeline: stream, validate, filter, deterministic sampling, SQLite with indexes and metadata                                                     | Done. 50,000 puzzles built from the full dump, rebuild verified identical                                                |
+| 3   | Board and solving: tap and drag, highlights, animations, promotion, castling, en passant, hints, reveal, replay, alternative mates, sound and haptics | Done. Sound and haptics are implemented but not verified by ear or hand                                                  |
+| 4   | Training modes: adaptive, themes, custom, mistake review (spaced repetition), bookmarks, daily workout, Puzzle Rush                                   | Done. Adaptive, review, workout and Rush verified on the simulator; themes and custom verified by integration tests only |
+| 5   | Progress, settings, export and import, light and dark themes, onboarding                                                                              | Done. Import via the file picker not yet exercised on the simulator                                                      |
+| 6   | Release readiness                                                                                                                                     | Partly done, see below                                                                                                   |
+
+### Release readiness checklist
+
+| Item                                                    | Status                                                                                                   |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Typecheck, lint, format, unit and integration tests     | Done, all passing                                                                                        |
+| App icon and splash                                     | Done (generated from the Cburnett knight)                                                                |
+| Offline operation                                       | By design: no network code at runtime. Not tested in airplane mode on a device                           |
+| Performance                                             | Puzzle selection under 5 ms on the full database (tested). UI felt smooth on the simulator; not profiled |
+| Dependency and data license review                      | Done, see [LICENSES.md](LICENSES.md)                                                                     |
+| Install instructions for iPhone and Android             | Written in the README; not yet carried out                                                               |
+| Standalone iOS build                                    | Not done: needs CocoaPods (or EAS), which requires approval to install                                   |
+| Physical iPhone testing                                 | Not done                                                                                                 |
+| Android build and testing                               | Not done                                                                                                 |
+| Accessibility audit (VoiceOver, Dynamic Type, contrast) | Labels and roles are in place; no audit yet                                                              |
+| End-to-end UI automation                                | Not set up                                                                                               |
+| Project license                                         | Open decision for the product owner                                                                      |
+| Independent code review                                 | Not done yet                                                                                             |
+
+## Known limitations
+
+- **Engine-less validation:** only the Lichess move or a checkmate is accepted. Rare strong alternatives are marked wrong.
+- **Board accessibility:** VoiceOver users can navigate everything except making moves on the board.
+- **Text size:** layouts use fixed font sizes and have not been tested with large Dynamic Type settings.
+- **Dataset extremes:** below 500 and above 2600 there are few quality puzzles (48 at 400 to 499, 417 at 2600 and above), so very weak or very strong players see repeats sooner in adaptive mode.
+- **Workouts are per calendar day** and cannot be rebuilt once started that day.
+- **Rush difficulty ramp** is fixed (it starts about 600 below the player's rating and climbs 60 points per puzzle, faster after ten); not yet tuned with real players.
+- **Expo Go:** development uses Expo Go, whose floating developer button overlaps the top-right corner (the Rush strike counter) in development only.
+- **Repository size:** the 17 MB puzzle database is committed; future dataset versions will grow the Git history.
+
+## Future enhancements
+
+- Standalone builds via EAS, TestFlight distribution, Android release
+- Board accessibility: announce the position and accept moves by square names
+- Optional on-device engine (Stockfish WASM) to accept alternative winning moves and show evaluations
+- Dynamic Type support and a contrast audit
+- Maestro end-to-end flows for the main journeys
+- Opening-specific training using the Lichess opening tags already in the database
+- Per-theme rating estimates, puzzle history browser, longer-term activity calendar
+- iCloud backup of the export file (opt-in) and widgets for the daily workout
+- Larger optional dataset download for players who exhaust a rating band

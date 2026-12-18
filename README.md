@@ -1,0 +1,106 @@
+# TacticLab
+
+An offline chess tactics trainer for iPhone (Android later), built with Expo and React Native. It ships with 50,000 curated puzzles from the [Lichess open puzzle database](https://database.lichess.org/#puzzles) (CC0) and keeps all progress on the device. No accounts, no network, no analytics.
+
+- Adaptive training that follows an internal puzzle rating
+- Theme training (forks, pins, skewers, mates in 1/2/3+, endgames and more), custom sessions, bookmarks
+- Mistake review on a spaced repetition schedule
+- Daily workout (5/10/15 minutes) and Puzzle Rush (3 minutes, 3 strikes)
+- Progress: rating history, accuracy by theme, streaks, daily activity, weaknesses
+- Tap or drag to move, promotion picker, hints, reveal, replay, sound and haptics, light and dark themes, four board themes
+- Export and import progress as a JSON file
+
+See [docs/PRODUCT.md](docs/PRODUCT.md) for the full feature description.
+
+## Quick start (iOS Simulator)
+
+Requirements: macOS with Xcode and an iOS Simulator, Node 20+ (tested with Node 24). Python and `uv` are only needed to rebuild the puzzle database.
+
+```bash
+npm install
+```
+
+```bash
+npx expo start --ios
+```
+
+This opens the app in **Expo Go** on the simulator (Expo Go is installed on the simulator automatically). Everything the app uses is available in Expo Go, so no native build is needed for development.
+
+## Commands
+
+| Command                           | What it does                                                              |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| `npm start`                       | Start the Metro dev server                                                |
+| `npm run ios`                     | Start and open on the iOS Simulator                                       |
+| `npm test`                        | Jest: domain, controller, integration and dataset tests                   |
+| `npm run typecheck`               | `tsc --noEmit` (strict)                                                   |
+| `npm run lint`                    | ESLint (`eslint-config-expo`, includes React Compiler rules)              |
+| `npm run format` / `format:check` | Prettier                                                                  |
+| `npm run check`                   | Typecheck, lint, format check and tests                                   |
+| `npm run test:pipeline`           | Python pipeline tests (pytest, via `uv`)                                  |
+| `npm run build:puzzles`           | Download the Lichess dump (if missing) and rebuild `assets/db/puzzles.db` |
+
+## Installing on a physical iPhone
+
+There are three routes. None of them has been carried out yet for this project (see [docs/PROGRESS.md](docs/PROGRESS.md)).
+
+**1. Expo Go (free, quickest, development only).** Install Expo Go from the App Store, make sure its SDK matches this project (Expo SDK 58), put the phone on the same Wi-Fi as the Mac, run `npx expo start` and scan the QR code with the Camera app. The app runs from your Mac's dev server, so the Mac has to be running.
+
+**2. Standalone build with Xcode (free Apple ID, 7-day signing).** This produces a real app with the puzzle database bundled, running fully offline.
+
+1. Install CocoaPods (not installed on this machine; for example `brew install cocoapods`).
+2. Generate the native project and build a Release configuration on the connected phone:
+
+   ```bash
+   npx expo run:ios --device --configuration Release
+   ```
+
+3. When Xcode asks, choose your personal team under Signing & Capabilities for the `TacticLab` target. With a free Apple ID the install expires after 7 days; with a paid Apple Developer account it lasts a year.
+4. On the phone, trust the developer profile in Settings > General > VPN & Device Management, and enable Developer Mode if prompted.
+
+**3. EAS Build and TestFlight (Apple Developer Program, $99/year).** Create an Expo account, run `npx eas-cli build --platform ios --profile production`, then `npx eas-cli submit --platform ios` to upload to TestFlight. This needs an `eas.json`, which is not committed yet because it depends on account choices.
+
+## Building for Android
+
+The code has no iOS-only APIs and the Android package id is set (`io.tacticlab.app`), but Android has not been built or tested yet.
+
+- Expo Go on Android: install Expo Go from Google Play and scan the QR code from `npx expo start`.
+- Local build: install Android Studio (SDK, an emulator image) and JDK 17, then run `npx expo run:android` (add `--variant release` for a release APK).
+- Cloud build: `npx eas-cli build --platform android --profile preview` produces an installable APK.
+
+## Rebuilding the puzzle database
+
+The full Lichess dump (about 300 MB compressed, 6.2 million puzzles) stays out of Git in `data/raw/`. The pipeline is deterministic: the same dump and seed always produce the same database.
+
+```bash
+npm run build:puzzles
+```
+
+That downloads `lichess_db_puzzle.csv.zst` if needed, streams and validates every row, filters, samples 50,000 puzzles with a flat rating distribution and minimum theme coverage, and writes `assets/db/puzzles.db`, a JSON report next to it, and `src/data/datasetInfo.ts` (version and checksum the app uses). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#puzzle-pipeline) for options and details. A new dataset version is copied into place on the next app launch; progress is kept.
+
+## Project layout
+
+```
+src/app/          Expo Router screens (tabs: Train, Explore, Review, Progress, Settings; session, rush, custom, onboarding)
+src/domain/       Pure TypeScript: puzzle parsing, solving state machine, rating, spaced repetition, themes, stats, training rules
+src/data/         SQLite access: migrations, puzzle and progress repositories, expo-sqlite wrapper
+src/services/     Trainer: the application service the screens talk to
+src/ui/           Board, puzzle controller hook, components, charts, theme, sound and haptics
+pipeline/         Python dataset pipeline and its tests
+assets/db/        Bundled puzzle database and build report
+test/             Integration tests (node:sqlite), fixture database
+docs/             Product, architecture, decisions, progress, testing, licenses
+```
+
+## Documentation
+
+- [docs/PRODUCT.md](docs/PRODUCT.md): what the app does and how each mode behaves
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): structure, data model, pipeline, export format
+- [docs/DECISIONS.md](docs/DECISIONS.md): design decisions and trade-offs
+- [docs/TESTING.md](docs/TESTING.md): how to test, and actual results
+- [docs/PROGRESS.md](docs/PROGRESS.md): milestone status, known limitations, next steps
+- [docs/LICENSES.md](docs/LICENSES.md): data, asset and dependency licenses
+
+## License
+
+The project's own license has not been chosen yet. Third-party licenses are listed in [docs/LICENSES.md](docs/LICENSES.md). TacticLab is not affiliated with Lichess.

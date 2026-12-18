@@ -1,0 +1,82 @@
+# TacticLab: product description
+
+TacticLab is a polished, offline chess tactics trainer. It is for players who want short, focused tactics practice on their phone without accounts, ads or a network connection.
+
+## Principles
+
+- **Offline and private.** Everything, including 50,000 puzzles, ships in the app. Progress never leaves the device unless the user exports it. No accounts, analytics, telemetry or third-party services.
+- **Honest numbers.** The puzzle rating is an internal training estimate. The app says so wherever it is shown and never calls it a Lichess or FIDE rating.
+- **Quick to start.** One tap from launch to a puzzle at the right level.
+
+## Puzzles
+
+50,000 puzzles from the Lichess open puzzle database (CC0), selected for quality (enough plays, a stable rating, good popularity) and spread evenly across ratings 500 to 2500, with thinner coverage at the extremes where Lichess has few good puzzles. Every puzzle is validated move by move when the database is built and again in the test suite. Each puzzle keeps its Lichess id, rating, themes and a link back to the source game.
+
+In Lichess data the first move belongs to the opponent. TacticLab shows the position before that move, animates it, highlights it as the last move, and then hands over to the player. The board is oriented for the side the player solves for.
+
+## Solving a puzzle
+
+- **Moving:** tap a piece then a destination, or drag it. Legal destinations are shown as dots (rings for captures). Promotions open a picker (queen, rook, bishop, knight). Castling and en passant work as in any chess app.
+- **Feedback:** a correct move is confirmed immediately and the opponent replies automatically after a short pause. A wrong move is shown briefly in red, taken back, and the puzzle is marked as failed; the player may keep trying to find the solution, but it counts as a miss.
+- **Alternative mates:** any move that delivers checkmate is accepted, even if it differs from the Lichess solution. Other alternative moves are not accepted (see "Limits of engine-less validation" below).
+- **Hint:** first press highlights the piece to move, second press shows an arrow for the full move. A solve with a hint counts as "solved with help": half credit for the rating, and it does not count as a clean solve.
+- **Reveal:** plays out the rest of the solution move by move. The puzzle counts as failed.
+- **After a puzzle:** step backward and forward through the solution, retry the puzzle (not rated again), bookmark it, open it on Lichess, or go to the next puzzle. The themes are shown after the puzzle so they do not give away the answer.
+- **Skip:** an untouched puzzle can be skipped without penalty. Skipping after moving or taking a hint counts as a failure.
+- **Sound and haptics:** subtle move, capture, success and error sounds (respecting the silent switch and mixing with other audio) and haptic taps. Both can be turned off.
+
+### Limits of engine-less validation
+
+There is no chess engine in the app. A move is correct only if it is the Lichess solution move or any checkmate. Lichess generates puzzles so that the solution is the only clearly winning move in each position, so this is rarely a problem, but occasionally a strong alternative (for example a different move that also wins material) is rejected. Lichess itself behaves the same way. The opponent's replies are always the Lichess moves.
+
+## Training modes
+
+| Mode           | What it does                                                                                                                                                                                                                     | Rated                                                 |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| Adaptive       | Puzzles near the player's rating, with a little random spread. A difficulty setting (Easier, Balanced, Harder) shifts the target by 150 points. Recently seen puzzles are avoided.                                               | Yes                                                   |
+| Themes         | Practice one category from Explore. Puzzles are picked near the player's level within the theme.                                                                                                                                 | Yes                                                   |
+| Custom         | Choose a difficulty preset (Easy, My level, Hard, Any), one or more themes, and a session length. Shows how many puzzles match before starting.                                                                                  | Yes                                                   |
+| Mistake review | Failed puzzles come back on a spaced repetition schedule (1 day, 3 days, then growing) until they are solved four times in a row at intervals of 21 days or more. Overdue items and weak themes come first.                      | No (a puzzle is only rated the first time it is seen) |
+| Bookmarks      | Replay saved puzzles.                                                                                                                                                                                                            | No                                                    |
+| Daily workout  | 5, 10 or 15 minutes. The number of puzzles is sized from the player's average solve time. Up to 40% due reviews, about a third from weak themes, the rest adaptive. Progress for the day is kept and the workout can be resumed. | Yes for new puzzles                                   |
+| Puzzle Rush    | 3 minutes, 3 mistakes and you are out. Puzzles start easy and get harder. A mistake moves on immediately. Personal best is tracked.                                                                                              | No                                                    |
+
+A puzzle only affects the rating the first time it is attempted, whatever the mode.
+
+### Theme categories
+
+Derived from the Lichess theme tags present in the dataset:
+
+- **Tactical motifs:** forks, pins, skewers, discovered attacks, double checks, sacrifices, defensive moves, deflection, attraction, hanging pieces, trapped pieces, intermezzo, quiet moves, clearance, interference, x-ray attacks, remove the defender, zugzwang, promotion, advanced pawns, kingside attack, exposed king
+- **Checkmates:** mate in one, mate in two, mate in three or more, back-rank mates, smothered mates, all checkmates
+- **Game phase:** opening, middlegame and endgame tactics, rook endgames, pawn endgames
+- **Goal and length:** win decisively, save the game, one-movers, long puzzles
+
+Every category has at least a few hundred puzzles (most have thousands).
+
+## Rating
+
+An Elo-style estimate. Each attempt is treated as a game against the puzzle's Lichess rating: a clean solve scores 1, a solve with help 0.5, a failure 0. The adjustment factor is 40 for the first 20 rated puzzles (shown as "provisional"), then 24, then 16 after 100 puzzles. The rating stays between 400 and 3200. New players pick a starting level on first launch (800 to 2100) and can reset it later in Settings.
+
+## Progress
+
+- Current rating and rating history chart
+- Current and longest daily streak, puzzles this week
+- Activity for the last 14 days (attempted and solved)
+- First-try accuracy, clean-solve rate, puzzles solved, average solve time, share of attempts with hints, total time trained
+- "Where to improve" and "Strengths": accuracy by theme, smoothed so a theme with one attempt does not dominate
+- Puzzle Rush personal best and number of runs
+
+Mistake review counts (due, scheduled, mastered) are on the Review tab.
+
+## Settings
+
+Appearance (system, light, dark), board theme (Walnut, Meadow, Ocean, Slate) with a live preview, board coordinates, piece animations, sound, haptics, difficulty, auto-advance after a clean solve, "set my level", export progress, import progress (with confirmation, replaces current progress), reset progress (keeps settings), and an About section with dataset version and credits.
+
+## Export and import
+
+Progress can be exported as a JSON file through the system share sheet (save to Files, AirDrop, and so on) and imported from a file. The format is documented in [ARCHITECTURE.md](ARCHITECTURE.md#progress-export-format). Importing validates the file and refuses files from a newer app version or with missing data.
+
+## Accessibility
+
+Buttons, tabs, toggles and segmented controls have accessibility labels and roles, and charts have text summaries. Text uses the system font. Piece animations can be turned off. Contrast has not been formally audited yet. The board itself is visual; a screen-reader move input is a future enhancement.
