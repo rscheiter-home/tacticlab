@@ -10,3 +10,4 @@ src/ui/board/pieceSvgs.ts
 src/data/datasetInfo.ts
 uv.lock
 *.db
+vendor
