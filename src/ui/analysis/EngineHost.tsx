@@ -48,6 +48,7 @@ export const EngineHost = forwardRef<EngineTransport>(function EngineHost(_props
   const web = useRef<WebView>(null);
   const handlers = useRef<Handlers | null>(null);
   const ready = useRef<{ resolve: () => void; reject: (e: Error) => void } | null>(null);
+  const pageCount = useRef(0);
   const [page, setPage] = useState<{ key: number; html: string } | null>(null);
 
   const transport = useMemo<EngineTransport>(
@@ -58,8 +59,9 @@ export const EngineHost = forwardRef<EngineTransport>(function EngineHost(_props
         const html = await loadHtml();
         return new Promise<void>((resolve, reject) => {
           ready.current = { resolve, reject };
-          // A new key replaces the WebView, which ends the old engine process.
-          setPage((p) => ({ key: (p?.key ?? 0) + 1, html }));
+          // A key that was never used before replaces the WebView, which ends the old engine process.
+          const key = ++pageCount.current;
+          setPage({ key, html });
         });
       },
       send(commands) {

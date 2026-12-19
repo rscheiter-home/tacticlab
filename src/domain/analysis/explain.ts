@@ -64,7 +64,7 @@ function netPieces(m: MaterialChange): { lost: PieceSymbol[]; won: PieceSymbol[]
   return { lost, won };
 }
 
-/** "lose your queen for a knight", "win a rook", or null when nothing conclusive changed. */
+/** "lose your queen for a knight", "lose a rook", "win a rook", or null when nothing conclusive changed. */
 export function describeMaterial(m: MaterialChange): { gain: boolean; text: string } | null {
   if (!m.settled || m.net === 0) return null;
   const { lost, won } = netPieces(m);
@@ -81,7 +81,7 @@ export function describeMaterial(m: MaterialChange): { gain: boolean; text: stri
   if (gain) return { gain, text: `win ${list(won, article)}${lost.length ? ` for ${list(lost, article)}` : ''}` };
   return {
     gain,
-    text: `lose ${list(lost, (p) => `your ${PIECE_NAME[p]}`)}${won.length ? ` for ${list(won, article)}` : ''}`,
+    text: `lose ${list(lost, (p) => (p === 'q' ? 'your queen' : article(p)))}${won.length ? ` for ${list(won, article)}` : ''}`,
   };
 }
 
@@ -149,7 +149,10 @@ export function explain(f: Comparison): Explanation[] {
         add(
           'materialLoss',
           'bad',
-          `After ${A}, ${them}'s best reply is ${a.reply.san}, and you ${loss.text}.`,
+          // Only an immediate loss is the direct result of the reply; later ones belong to the line.
+          a.material.plies <= 2
+            ? `After ${A}, ${them}'s best reply is ${a.reply.san}, and you ${loss.text}.`
+            : `After ${A}, ${them}'s best reply is ${a.reply.san}. In the engine's line you ${loss.text}.`,
           evidence(fen, a, a.material.plies),
         );
       }

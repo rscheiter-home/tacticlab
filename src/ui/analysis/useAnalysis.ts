@@ -18,6 +18,7 @@ export function useEngine(host: RefObject<EngineTransport | null>, cache: Analys
   const [state, setState] = useState<EngineState | null>(null);
   /** Changes whenever pending searches must be issued again. */
   const [epoch, setEpoch] = useState(0);
+  const [info, setInfo] = useState<{ version: string; startupMs: number } | null>(null);
 
   useEffect(() => {
     if (!host.current) return;
@@ -25,7 +26,10 @@ export function useEngine(host: RefObject<EngineTransport | null>, cache: Analys
     // The engine is an external system that exists only once its host is mounted.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setState({ engine, analyzer: new Analyzer(engine, cache) });
-    engine.init().catch(() => undefined); // searches report the failure
+    engine.init().then(
+      () => setInfo({ version: engine.version ?? 'Stockfish', startupMs: engine.startupMs ?? 0 }),
+      () => undefined, // searches report the failure
+    );
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background') engine.suspend();
       else if (s === 'active') {
@@ -40,7 +44,7 @@ export function useEngine(host: RefObject<EngineTransport | null>, cache: Analys
   }, [host, cache]);
 
   const retry = useCallback(() => setEpoch((e) => e + 1), []);
-  return { state, epoch, retry };
+  return { state, info, epoch, retry };
 }
 
 const message = (e: unknown) => (e instanceof Error ? e.message : 'Analysis failed.');

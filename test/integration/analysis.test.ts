@@ -204,6 +204,7 @@ describe('isolation from training data', () => {
     s = revealSolution(playMove(s, wrong).state).state;
     await trainer.recordAttempt(p, 'adaptive', s, Date.now() - 60_000, undefined, 50_000);
     expect(await progress.wrongMovesFor(p.id)).toEqual([{ ply: 0, uci: wrong }]);
+    expect(await progress.recentPuzzles(10)).toMatchObject([{ puzzleId: p.id, outcome: 'failed' }]);
     const [a] = await db.all<{ duration_ms: number }>('SELECT duration_ms FROM attempts');
     expect(a!.duration_ms).toBeLessThan(12_000); // time spent in analysis is not solving time
 

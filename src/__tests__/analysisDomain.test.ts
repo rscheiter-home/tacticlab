@@ -170,6 +170,7 @@ describe('material', () => {
     const m = (net: number, lost: string, won: string) =>
       describeMaterial({ net, lost: [...lost] as never, won: [...won] as never, plies: 4, settled: true });
     expect(m(-6, 'q', 'n')?.text).toBe('lose your queen for a knight');
+    expect(m(-5, 'r', '')?.text).toBe('lose a rook');
     expect(m(5, 'q', 'qr')?.text).toBe('win a rook');
     expect(m(2, '', 'pp')?.text).toBe('win two pawns');
     expect(m(0, 'q', 'q')).toBeNull();

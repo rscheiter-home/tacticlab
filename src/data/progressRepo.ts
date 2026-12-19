@@ -244,6 +244,17 @@ export class ProgressRepo {
     );
   }
 
+  /** The latest attempt of each puzzle, newest first. */
+  async recentPuzzles(
+    limit: number,
+  ): Promise<{ puzzleId: string; outcome: Outcome; startedAt: number; mode: string }[]> {
+    return this.db.all(
+      `SELECT puzzle_id AS puzzleId, outcome, started_at AS startedAt, mode FROM attempts
+       WHERE id IN (SELECT MAX(id) FROM attempts GROUP BY puzzle_id) ORDER BY id DESC LIMIT ?`,
+      [limit],
+    );
+  }
+
   // ------------------------------------------------------------ review queue
 
   async getReview(puzzleId: string): Promise<ReviewItem | null> {

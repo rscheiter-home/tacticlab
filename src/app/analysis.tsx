@@ -123,7 +123,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
   const [deepKeys, setDeepKeys] = useState<readonly string[]>([]);
 
   const host = useRef<EngineTransport>(null);
-  const { state, epoch, retry } = useEngine(host, analysisCache);
+  const { state, info, epoch, retry } = useEngine(host, analysisCache);
 
   const node = currentNode(tree);
   const moves = useMemo(() => movesTo(tree), [tree]);
@@ -226,7 +226,6 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
       : a && a.lines.length > 0
         ? `${a.complete ? '' : 'Thinking · '}depth ${a.depth}${a.depth < ANALYSIS.trustedDepth && a.lines[0]!.score.kind !== 'mate' ? ' · preliminary' : ''}`
         : 'Thinking…');
-  const engine = state?.engine;
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -351,8 +350,8 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
             onAutoReply={setAutoReply}
             onRetry={retry}
             engineLabel={
-              engine?.version
-                ? `${engine.version}, on this device. Started in ${((engine.startupMs ?? 0) / 1000).toFixed(1)} s.`
+              info
+                ? `${info.version}, on this device. Started in ${(info.startupMs / 1000).toFixed(1)} s.`
                 : 'Starting the engine…'
             }
           />

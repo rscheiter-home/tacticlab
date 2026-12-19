@@ -3,13 +3,22 @@ import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import type { PuzzleRecord } from '../../domain/puzzle';
+import type { Outcome } from '../../domain/puzzleSession';
 import type { ReviewItem } from '../../domain/srs';
 import { categoriesForTags, categoryByKey } from '../../domain/themes';
 import { useApp } from '../../state/AppContext';
 import { Button, Card, Divider, EmptyState, Row, Screen, SectionTitle, Segmented, T } from '../../ui/components';
 import { space } from '../../ui/theme';
 
-type Tab = 'mistakes' | 'bookmarks';
+type Tab = 'mistakes' | 'bookmarks' | 'history';
+
+interface HistoryItem {
+  puzzleId: string;
+  outcome: Outcome;
+  startedAt: number;
+}
+
+const OUTCOME: Record<Outcome, string> = { solved: 'Solved', solvedWithHelp: 'Solved with help', failed: 'Missed' };
 
 function dueLabel(dueAt: number, now: number): string {
   const days = Math.ceil((dueAt - now) / 86_400_000);
@@ -35,6 +44,7 @@ export default function ReviewScreen() {
   const [counts, setCounts] = useState({ due: 0, scheduled: 0, graduated: 0 });
   const [puzzles, setPuzzles] = useState<Map<string, PuzzleRecord>>(new Map());
   const [bookmarks, setBookmarks] = useState<string[]>([]);
+  const [history, setHistory] = useState<HistoryItem[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
   useFocusEffect(
@@ -42,13 +52,14 @@ export default function ReviewScreen() {
       let alive = true;
       void (async () => {
         const t = Date.now();
-        const [d, u, cnt, b] = await Promise.all([
+        const [d, u, cnt, b, h] = await Promise.all([
           trainer.reviewQueue(),
           trainer.progress.upcomingReviews(t, 50),
           trainer.progress.reviewCounts(t),
           trainer.progress.bookmarks(),
+          trainer.progress.recentPuzzles(50),
         ]);
-        const ids = [...d.slice(0, 50), ...u].map((x) => x.puzzleId).concat(b.map((x) => x.puzzleId));
+        const ids = [...d.slice(0, 50), ...u].map((x) => x.puzzleId).concat([...b, ...h].map((x) => x.puzzleId));
         const recs = await trainer.puzzles.getMany([...new Set(ids)]);
         if (!alive) return;
         setNow(t);
@@ -56,6 +67,7 @@ export default function ReviewScreen() {
         setUpcoming(u);
         setCounts(cnt);
         setBookmarks(b.map((x) => x.puzzleId));
+        setHistory(h);
         setPuzzles(new Map(recs.map((p) => [p.id, p])));
       })();
       return () => {
@@ -68,7 +80,9 @@ export default function ReviewScreen() {
   const openOne = (id: string, mode: 'single' = 'single') =>
     router.push({ pathname: '/session', params: { mode, puzzleId: id } });
 
-  const list = (ids: { id: string; subtitle?: string }[]) => (
+  const analyze = (puzzleId: string) => router.push({ pathname: '/analysis', params: { puzzleId } });
+
+  const list = (ids: { id: string; subtitle?: string }[], open: (id: string) => void = openOne) => (
     <Card style={{ paddingVertical: space.xs }}>
       {ids.map((x, i) => {
         const p = puzzles.get(x.id);
@@ -78,7 +92,7 @@ export default function ReviewScreen() {
             <Row
               title={p ? `Puzzle ${p.id}` : x.id}
               subtitle={[x.subtitle, p ? puzzleSubtitle(p) : undefined].filter(Boolean).join(' · ')}
-              onPress={() => openOne(x.id)}
+              onPress={() => open(x.id)}
             />
           </View>
         );
@@ -96,13 +110,31 @@ export default function ReviewScreen() {
         options={[
           { value: 'mistakes', label: `Mistakes${counts.due ? ` (${counts.due})` : ''}` },
           { value: 'bookmarks', label: `Bookmarks${bookmarks.length ? ` (${bookmarks.length})` : ''}` },
+          { value: 'history', label: 'History' },
         ]}
         value={tab}
         onChange={setTab}
         testID="review-tabs"
       />
 
-      {tab === 'mistakes' ? (
+      {tab === 'history' ? (
+        history.length > 0 ? (
+          <>
+            <SectionTitle>Tap a puzzle to analyze it</SectionTitle>
+            {list(
+              history
+                .filter((h) => puzzles.has(h.puzzleId))
+                .map((h) => ({
+                  id: h.puzzleId,
+                  subtitle: `${OUTCOME[h.outcome]}, ${new Date(h.startedAt).toLocaleDateString()}`,
+                })),
+              analyze,
+            )}
+          </>
+        ) : (
+          <EmptyState glyph="🕘" title="No puzzles yet" message="Puzzles you attempt appear here, ready to analyze." />
+        )
+      ) : tab === 'mistakes' ? (
         <>
           <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.lg }}>
             <Card style={{ flex: 1 }}>

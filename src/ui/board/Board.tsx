@@ -341,7 +341,14 @@ export function Board({
           <PieceView key={p.id} piece={p} size={sq} orientation={orientation} animate={animate} dragging={dragging} />
         ))}
         {arrows.length > 0 && (
-          <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
+          // Keyed by content: react-native-svg does not repaint when only a marker definition changes.
+          <Svg
+            key={arrows.map((a) => a.from + a.to + a.color).join()}
+            width={size}
+            height={size}
+            style={StyleSheet.absoluteFill}
+            pointerEvents="none"
+          >
             <Defs>
               {arrows.map((a, i) => (
                 <Marker
