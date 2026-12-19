@@ -314,7 +314,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
 
   const played = !exploring && node.id > 0 ? (reviews[node.id - 1] ?? null) : null;
   const note = (() => {
-    if (hidden) return retry!.tried ? 'Checking your move' : 'Your turn';
+    if (retry) return retry.tried ? 'Your attempt' : 'Your turn';
     if (status.end === 'checkmate') return 'Checkmate';
     if (status.end === 'stalemate') return 'Stalemate';
     if (played) {
@@ -400,7 +400,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
           orientation={orientation}
           size={boardSize}
           theme={BOARD_THEMES[settings.boardTheme]}
-          movable={status.legalMoves > 0 && !(retry?.tried && tree.current === retry.ply) ? status.turn : null}
+          movable={status.legalMoves > 0 && !retry?.tried ? status.turn : null}
           onMove={onMove}
           lastMove={node.move}
           arrows={arrows}
@@ -421,15 +421,15 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
         </T>
         <T
           variant="caption"
-          muted={!played}
-          color={played ? classColor(c, played.class) : undefined}
+          muted={!played || retry !== null}
+          color={played && !retry ? classColor(c, played.class) : undefined}
           numberOfLines={1}
           style={{ flex: 1 }}
           testID="review-note"
         >
-          {played && node.move
+          {played && node.move && !retry
             ? `${sanOf(node.id - 1)}${CLASS_GLYPH[played.class]} · ${note}`
-            : node.move && !exploring
+            : node.move && !exploring && !retry
               ? `${sanOf(node.id - 1)} · ${note}`
               : note}
         </T>

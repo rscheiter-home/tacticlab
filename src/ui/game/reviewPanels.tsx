@@ -410,7 +410,7 @@ export function RetryPanel({
         {retry.tried && <Button title="Try again" compact style={{ flex: 1 }} onPress={onAgain} testID="retry-again" />}
         {!retry.revealed && (
           <Button
-            title="Show best move"
+            title={retry.tried ? 'Best move' : 'Show best move'}
             variant="secondary"
             compact
             style={{ flex: 1 }}

@@ -59,7 +59,7 @@ export default function ImportGameScreen() {
 
   const g = preview?.games[0];
   return (
-    <Screen>
+    <Screen sheet>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T variant="title">Import a game</T>
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">

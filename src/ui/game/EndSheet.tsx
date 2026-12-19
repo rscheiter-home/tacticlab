@@ -84,9 +84,9 @@ export function EndSheet({
       <View style={{ flexDirection: 'row', marginTop: space.lg }}>
         <Stat label="Opponent" value={String(g.strength)} />
         <Stat
-          label={g.playerColor === 'w' ? 'You had White' : 'You had Black'}
+          label="Moves"
           value={String(moveCount(g.moves.length))}
-          hint="moves"
+          hint={g.playerColor === 'w' ? 'You had White' : 'You had Black'}
         />
         <Stat label="Duration" value={formatDuration(g.activeMs)} />
       </View>

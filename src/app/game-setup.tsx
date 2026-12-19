@@ -79,7 +79,7 @@ function Setup({ prefs: initial, player }: { prefs: GamePrefs; player: GamePlaye
   };
 
   return (
-    <Screen>
+    <Screen sheet>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <T variant="title">New game</T>
         <Pressable onPress={() => router.back()} hitSlop={12} accessibilityRole="button" accessibilityLabel="Close">
