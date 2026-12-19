@@ -97,6 +97,19 @@ function checkSemantics(tables: Record<string, Row[]>): void {
       if (!Number.isFinite(Number(r.value))) bad(`"${r.key}" is not a number.`);
     }
   }
+  for (const r of tables.games ?? []) {
+    let ok = false;
+    try {
+      const v: unknown = JSON.parse(String(r.moves));
+      ok = Array.isArray(v) && v.every((m) => !!m && typeof (m as { u?: unknown }).u === 'string');
+    } catch {
+      ok = false;
+    }
+    if (!ok || typeof r.initial_fen !== 'string') bad('A game has invalid moves.');
+  }
+  for (const r of tables.game_ratings ?? []) {
+    if (!Number.isFinite(Number(r.rating_after ?? NaN))) bad('A gameplay rating is not a number.');
+  }
   for (const r of tables.attempts ?? []) {
     if (typeof r.local_day !== 'string' || !DAY_RE.test(r.local_day)) bad('An attempt has an invalid date.');
   }

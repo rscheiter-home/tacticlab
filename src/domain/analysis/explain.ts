@@ -93,7 +93,12 @@ function evidence(fen: string, c: Candidate, plies: number): string {
   );
 }
 
-export function explain(f: Comparison): Explanation[] {
+/**
+ * `context` only changes wording: in a puzzle the reference is the puzzle's
+ * move, in a game it is the engine's recommendation.
+ */
+export function explain(f: Comparison, context: 'puzzle' | 'game' = 'puzzle'): Explanation[] {
+  const game = context === 'game';
   const { fen, player, attempt: a, solution: s, best } = f;
   const out: Explanation[] = [];
   const add = (kind: ExplanationKind, tone: Explanation['tone'], text: string, ev: string | null) =>
@@ -113,7 +118,9 @@ export function explain(f: Comparison): Explanation[] {
       add(
         'comparable',
         'good',
-        `${A} is about as strong as the puzzle's move ${S} in this analysis. Lichess accepts one move here, so the puzzle result does not change.`,
+        game
+          ? `${A} is about as strong as ${S} in this analysis.`
+          : `${A} is about as strong as the puzzle's move ${S} in this analysis. Lichess accepts one move here, so the puzzle result does not change.`,
         evidence(fen, a, 6),
       );
     } else if (f.verdict === 'slower' && solMate !== null) {
@@ -222,11 +229,11 @@ export function explain(f: Comparison): Explanation[] {
     add(
       'enginePrefers',
       'neutral',
-      `The engine rates ${best.move.san} higher than the puzzle's move (${formatScore(best.score, player)} for you).`,
+      `The engine rates ${best.move.san} higher than ${game ? s.move.san : "the puzzle's move"} (${formatScore(best.score, player)} for you).`,
       evidence(fen, best, 6),
     );
   }
   return out;
 }
 
-export const ruleExplainer: Explainer = { explain };
+export const ruleExplainer: Explainer = { explain: (f) => explain(f) };

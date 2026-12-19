@@ -18,4 +18,7 @@ export const ANALYSIS = {
   /** Below this depth an evaluation is labelled as preliminary. */
   trustedDepth: 14,
   cacheRows: 2_000,
+  /** Full-game review: every position once, then the suspicious moves in detail. */
+  gameScanMs: 300,
+  gameCompareMs: 1_000,
 } as const;

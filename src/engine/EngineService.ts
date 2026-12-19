@@ -27,6 +27,12 @@ export interface SearchRequest {
   searchMoves?: string[];
   movetimeMs?: number;
   depth?: number;
+  /**
+   * Set for the computer opponent's moves: `elo` limits the engine's strength
+   * (null: full strength). Strength belongs to the job, so an analysis search
+   * always runs unrestricted and can never change how strong the opponent plays.
+   */
+  play?: { elo: number | null };
 }
 
 export interface SearchResult {
@@ -93,6 +99,10 @@ export class EngineService {
   /** Bumped on every (re)start; events from an older engine process are ignored. */
   private generation = 0;
   private multiPv = 1;
+  /** Strength limit the engine currently has; null when unrestricted. */
+  private elo: number | null = null;
+  /** The hash table holds results from analysis searches. */
+  private analysisHash = false;
   private suspended = false;
 
   constructor(
@@ -121,6 +131,8 @@ export class EngineService {
     const t0 = this.opts.now();
     this.status = 'starting';
     this.multiPv = 1;
+    this.elo = null;
+    this.analysisHash = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       const timeout = new Promise<never>((_, reject) => {
@@ -258,12 +270,21 @@ export class EngineService {
     const job = this.queue.shift();
     if (!job) return;
     this.current = job;
-    const { fen, moves = [], multiPv = 1, searchMoves, movetimeMs, depth } = job.req;
+    const { fen, moves = [], multiPv = 1, searchMoves, movetimeMs, depth, play } = job.req;
     const commands: string[] = [];
     if (multiPv !== this.multiPv) {
       commands.push(`setoption name MultiPV value ${multiPv}`);
       this.multiPv = multiPv;
     }
+    const elo = play?.elo ?? null;
+    if (elo !== this.elo) {
+      if (elo !== null) commands.push(`setoption name UCI_Elo value ${elo}`);
+      commands.push(`setoption name UCI_LimitStrength value ${elo !== null}`);
+      this.elo = elo;
+    }
+    // A limited opponent must not profit from what a full-strength analysis has already found.
+    if (play && this.analysisHash) commands.push('setoption name Clear Hash');
+    this.analysisHash = !play;
     commands.push(`position fen ${fen}${moves.length ? ` moves ${moves.join(' ')}` : ''}`);
     let go = 'go';
     if (depth) go += ` depth ${depth}`;

@@ -340,7 +340,7 @@ export class Trainer {
   /** Validates then replaces all progress. Returns the number of attempts imported. */
   async importProgress(text: string): Promise<number> {
     const data = parseExport(text, SCHEMA_VERSION);
-    await this.progress.replaceAll(data.tables);
+    await this.progress.replaceAll(data.tables, !data.tables['games']);
     return data.tables['attempts']?.length ?? 0;
   }
 
