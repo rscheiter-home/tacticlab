@@ -51,4 +51,14 @@ The app needs no account and works fully offline. Choose any starting level to b
 
 **Screenshots**
 
-6.9-inch iPhone (1320 x 2868): Train home, a puzzle, analysis, Progress, Puzzle Rush.
+6.9-inch iPhone (1320 x 2868), taken on 2026-12-19 from the gameplay version: Train, a puzzle, a rated game, game review, Progress. They show the Play tab, so they fit only a build that has it. The files are not in the repository.
+
+## Changes for the version with gameplay
+
+Subtitle: `Offline tactics and games`. Add after "Adaptive training" in the description:
+
+- Play the computer from 600 to 3000, rated or friendly, with or without a clock
+- Full game review on your device: graph, accuracy, and your mistakes to solve again
+- Import and export games as PGN
+
+Replace the rating sentence with: "The puzzle and gameplay ratings are training estimates, not Chess.com, Lichess or FIDE ratings."

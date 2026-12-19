@@ -43,7 +43,7 @@ npm run test:pipeline  # Python pipeline tests (uv creates pipeline/.venv on fir
 | Measured                             | Before (main) | After         | Difference |
 | ------------------------------------ | ------------- | ------------- | ---------- |
 | iOS device archive, uncompressed app | 57,592 KB     | 58,292 KB     | +700 KB    |
-| Android APK, signed, all four ABIs   | 115,207,963 B | 115,880,607 B | +672,644 B |
+| Android APK, signed, all four ABIs   | 115,207,963 B | 115,880,679 B | +672,716 B |
 | JavaScript bundle (part of both)     | 4,370,386 B   | 5,085,369 B   | +714,983 B |
 
 The iOS "after" archive is unsigned and the "before" one is signed, which accounts for a few tens of KB.
