@@ -1,6 +1,7 @@
 {
   "name": "tacticlab",
   "version": "1.0.0",
+  "license": "GPL-3.0-only",
   "main": "expo-router/entry",
   "dependencies": {
     "chess.js": "^1.4.0",

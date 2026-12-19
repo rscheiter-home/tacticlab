@@ -20,7 +20,7 @@ An offline chess tactics trainer: Expo SDK 58, React Native 0.88, Expo Router, s
 - Analysis mode must never write training data. Only `AnalysisCacheRepo` is written from it.
 - All engine output goes through `EngineService` (one job at a time, `isready` barrier) and all engine moves through `playLine` (chess.js). Do not show raw engine moves or scores.
 - Never edit `assets/engine/engine.html` or `vendor/stockfish/*` by hand. After replacing the vendored engine run `node scripts/build_engine_html.mjs`, and update `SOURCE.md` and `ENGINE_ID`.
-- The app bundles GPL-3.0 code. Do not upload or share a build without the owner's decision on licensing (docs/LICENSES.md).
+- The app is GPL-3.0 and its source is public. Before a build is shared, push and tag its exact source (docs/LICENSES.md). Never commit secrets, signing files or personal data.
 - No em dashes in docs or UI text.
 
 ## Before calling a change done

@@ -1,0 +1,54 @@
+# App Store listing
+
+Draft for version 1.0.0. Nothing is submitted without the owner's go-ahead.
+
+| Field              | Value                                                              |
+| ------------------ | ------------------------------------------------------------------ |
+| Name               | TacticLab                                                          |
+| Subtitle           | Offline chess tactics trainer                                      |
+| Primary category   | Games > Board                                                      |
+| Secondary category | Education                                                          |
+| Price              | Free                                                               |
+| Support URL        | https://github.com/rscheiter-home/tacticlab/issues                 |
+| Marketing URL      | https://github.com/rscheiter-home/tacticlab                        |
+| Privacy policy URL | https://github.com/rscheiter-home/tacticlab/blob/master/PRIVACY.md |
+| App privacy        | Data not collected                                                 |
+| Encryption         | None (`usesNonExemptEncryption` is false)                          |
+| Age rating         | 4+ (answer "none" to every question)                               |
+| Copyright          | 2026 TacticLab                                                     |
+| Content rights     | Puzzles from the Lichess open database, CC0                        |
+
+**Keywords** (100 characters at most)
+
+`chess,tactics,puzzles,offline,trainer,checkmate,stockfish,analysis,strategy,board,practice,fork,pin`
+
+**Promotional text**
+
+Train chess tactics anywhere, even without a connection. 50,000 puzzles, full engine analysis, no account and no ads.
+
+**Description**
+
+Sharpen your chess tactics anywhere. TacticLab has 50,000 puzzles on your device and adapts to your level as you improve.
+
+- Adaptive training: puzzles matched to your own training rating
+- Engine analysis on your device: see why a move was wrong, find the best reply and explore any line
+- Mistake review: missed puzzles come back on a spaced schedule until they stick
+- Themes: forks, pins, skewers, mating patterns, endgames and more
+- A daily workout of 5, 10 or 15 minutes
+- Puzzle Rush: three minutes, three lives
+- Progress: rating history, accuracy by theme and your weak spots
+- Light and dark mode, four board themes
+
+Everything works offline. No account, no ads, no tracking. Your progress stays on your device, and you can export it at any time.
+
+TacticLab is free software under the GPL-3.0. Analysis is powered by Stockfish. Puzzles come from the Lichess open database. The puzzle rating is a training estimate, not a Lichess or FIDE rating. TacticLab is not affiliated with Lichess.
+
+Source code: https://github.com/rscheiter-home/tacticlab
+
+**Notes for App Review**
+
+The app needs no account and works fully offline. Choose any starting level to begin. It is released under the GPL-3.0; the source, including the bundled Stockfish engine, is at the address above.
+
+**Screenshots**
+
+6.9-inch iPhone (1320 x 2868): Train home, a puzzle, analysis, Progress, Puzzle Rush.

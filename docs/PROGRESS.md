@@ -29,13 +29,13 @@ Last updated 2026-12-18. Evidence for every "done" item is in [TESTING.md](TESTI
 | Android build and testing                               | Not done                                                                                                                    |
 | Accessibility audit (VoiceOver, Dynamic Type, contrast) | Labels and roles are in place; no audit yet                                                                                 |
 | End-to-end UI automation                                | Not set up                                                                                                                  |
-| Project license                                         | Open decision for the product owner                                                                                         |
+| Project license                                         | GPL-3.0, source public since 2026-12-19                                                                                     |
 | Independent code review                                 | Done; five bugs found and fixed (see TESTING.md)                                                                            |
 
 ## Known limitations
 
 - **Validation:** only the Lichess move or a checkmate is accepted. Rare strong alternatives are marked wrong; analysis says so but does not change the result.
-- **Stockfish license:** GPL-3.0. Sharing a build that contains it needs an owner decision, see [LICENSES.md](LICENSES.md).
+- **App Store and the GPL:** Apple's terms and the GPL are in tension, see [LICENSES.md](LICENSES.md).
 - **One-way database upgrade:** once this version has opened the progress database (schema 2), TestFlight build 2 can no longer open it.
 - **Older attempts** have no recorded wrong moves, so analysis shows only the solution for them.
 - **Explanations** cover material, mates and the engine's line. Purely positional differences get only the score and the line.

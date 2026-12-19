@@ -43,7 +43,7 @@ This opens the app in **Expo Go** on the simulator (Expo Go is installed on the 
 
 ## Installing on a physical iPhone
 
-There are three routes. Routes 1 and 2 are for your own phone; route 3 hands the app to other people, so read the note on Stockfish in [docs/LICENSES.md](docs/LICENSES.md#stockfish-gpl-30) first.
+There are three routes. Routes 1 and 2 are for your own phone; route 3 hands the app to other people, so read the note on releases in [docs/LICENSES.md](docs/LICENSES.md#stockfish-gpl-30) first.
 
 **1. Expo Go (free, quickest, development only).** Install Expo Go from the App Store, make sure its SDK matches this project (Expo SDK 58), put the phone on the same Wi-Fi as the Mac, run `npx expo start` and scan the QR code with the Camera app. The app runs from your Mac's dev server, so the Mac has to be running.
 
@@ -106,7 +106,7 @@ docs/             Product, architecture, decisions, progress, testing, licenses
 
 ## License
 
-The project's own license has not been chosen yet. The app bundles Stockfish, which is GPL-3.0: that affects how builds may be shared. Third-party licenses are listed in [docs/LICENSES.md](docs/LICENSES.md). TacticLab is not affiliated with Lichess.
+Copyright (C) 2026 the TacticLab authors. TacticLab is free software under the [GNU General Public License, version 3](LICENSE), and comes with no warranty. It bundles Stockfish, which is also GPL-3.0. Privacy: [PRIVACY.md](PRIVACY.md). Third-party licenses are listed in [docs/LICENSES.md](docs/LICENSES.md). TacticLab is not affiliated with Lichess.
 
 ## Uploading a TestFlight build
 

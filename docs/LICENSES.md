@@ -52,14 +52,9 @@ This is an engineering summary, not legal advice.
 
 **App Store and TestFlight.** Apple's terms limit what users may do with downloaded apps. The Free Software Foundation considers such terms incompatible with the GPL, and GPL apps have been removed from the store after complaints by copyright holders. Other GPL chess apps are available there. We do not hold Stockfish's copyright, so we cannot grant an exception.
 
-**Options for the owner before sharing a build with analysis in it:**
+**Decision (2026-12-19).** The owner released TacticLab's source under GPL-3.0 at <https://github.com/rscheiter-home/tacticlab>, which settles the question about the rest of the app. The other dependencies are permissive and compatible. The App Store question above remains a small open risk: a Stockfish copyright holder could object.
 
-| Option                                   | Effect                                                                                                                                       |
-| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Keep this version on your own devices    | No obligations. Testers stay on build 2, which has no engine.                                                                                |
-| Release TacticLab's source under GPL-3.0 | Resolves the question about the rest of the app. The other dependencies are permissive and compatible. The App Store question above remains. |
-| Share builds without analysis            | Nothing copyleft ships. Needs a build flag that leaves out the engine and the buttons (not built).                                           |
-| Ask a lawyer, or ask the Stockfish team  | The only way to get certainty for a closed-source or paid release.                                                                           |
+**For every release:** push the exact source of the build and tag it (for example `v1.0.0-build4`), keep the vendored engine, its license and `SOURCE.md` in the repository, and keep the source link in Settings > About.
 
 ## Pipeline-only dependencies (not distributed)
 
@@ -71,4 +66,4 @@ This is an engineering summary, not legal advice.
 
 ## Project license
 
-Not chosen yet. The `LICENSE` file from the Expo project template (copyright 650 Industries) was removed because it did not describe this project. Choosing a license is an open decision for the product owner, and bundling Stockfish now limits the choice for any build that is shared.
+[GPL-3.0](../LICENSE), chosen by the owner on 2026-12-19 because the app bundles Stockfish.

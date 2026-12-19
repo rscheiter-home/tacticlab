@@ -7,7 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { APP_NAME } from '../../config';
+import { APP_NAME, SOURCE_URL } from '../../config';
 import { DATASET_INFO } from '../../data/datasetInfo';
 import { ImportError } from '../../domain/exportFormat';
 import { STARTING_LEVELS } from '../../domain/rating';
@@ -282,6 +282,12 @@ export default function SettingsScreen() {
           title="Puzzle source: Lichess open database"
           subtitle="database.lichess.org"
           onPress={() => void Linking.openURL('https://database.lichess.org/#puzzles')}
+        />
+        <Divider />
+        <Row
+          title="Source code"
+          subtitle={`${APP_NAME} is free software under the GPL-3.0`}
+          onPress={() => void Linking.openURL(SOURCE_URL)}
         />
         <Divider />
         <Row
