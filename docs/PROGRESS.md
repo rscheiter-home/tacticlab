@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTING.md).
+Last updated 2026-12-18. Evidence for every "done" item is in [TESTING.md](TESTING.md).
 
 ## Milestones
 
@@ -12,6 +12,7 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 | 4   | Training modes: adaptive, themes, custom, mistake review (spaced repetition), bookmarks, daily workout, Puzzle Rush                                   | Done. Adaptive, themes, custom, review, workout and Rush verified on the simulator |
 | 5   | Progress, settings, export and import, light and dark themes, onboarding                                                                              | Done. Import via the file picker not yet exercised on the simulator                |
 | 6   | Release readiness                                                                                                                                     | Partly done, see below                                                             |
+| 7   | Offline analysis with Stockfish: comparison, explanations, move tree, history                                                                         | Done on the iOS Simulator, on branch `feature/analysis`. Not tested on Android     |
 
 ### Release readiness checklist
 
@@ -33,7 +34,11 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 
 ## Known limitations
 
-- **Engine-less validation:** only the Lichess move or a checkmate is accepted. Rare strong alternatives are marked wrong.
+- **Validation:** only the Lichess move or a checkmate is accepted. Rare strong alternatives are marked wrong; analysis says so but does not change the result.
+- **Stockfish license:** GPL-3.0. Sharing a build that contains it needs an owner decision, see [LICENSES.md](LICENSES.md).
+- **One-way database upgrade:** once this version has opened the progress database (schema 2), TestFlight build 2 can no longer open it.
+- **Older attempts** have no recorded wrong moves, so analysis shows only the solution for them.
+- **Explanations** cover material, mates and the engine's line. Purely positional differences get only the score and the line.
 - **Board accessibility:** VoiceOver users can navigate everything except making moves on the board.
 - **Text size:** layouts use fixed font sizes and have not been tested with large Dynamic Type settings.
 - **Dataset extremes:** below 500 and above 2600 there are few quality puzzles (48 at 400 to 499, 417 at 2600 and above), so very weak or very strong players see repeats sooner in adaptive mode.
@@ -47,7 +52,8 @@ Last updated 2026-12-17. Evidence for every "done" item is in [TESTING.md](TESTI
 
 - Standalone builds via EAS, TestFlight distribution, Android release
 - Board accessibility: announce the position and accept moves by square names
-- Optional on-device engine (Stockfish WASM) to accept alternative winning moves and show evaluations
+- Optional tutor that rephrases the verified explanations (extension point exists)
+- Build flag to leave the engine out of shared builds
 - Dynamic Type support and a contrast audit
 - Maestro end-to-end flows for the main journeys
 - Opening-specific training using the Lichess opening tags already in the database

@@ -75,7 +75,8 @@ export function describeMaterial(m: MaterialChange): { gain: boolean; text: stri
   if (value(won) - value(lost) !== m.net) {
     return {
       gain,
-      text: `come out ${points} ${points === 1 ? 'pawn' : 'pawns'} ${gain ? 'ahead' : 'behind'} in material`,
+      // The change along the line, not who is ahead: the player may have started far behind.
+      text: `${gain ? 'gain' : 'lose'} material worth ${points} ${points === 1 ? 'pawn' : 'pawns'}`,
     };
   }
   if (gain) return { gain, text: `win ${list(won, article)}${lost.length ? ` for ${list(lost, article)}` : ''}` };

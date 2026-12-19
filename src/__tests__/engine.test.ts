@@ -95,6 +95,23 @@ describe('EngineService', () => {
     expect(t.sent).toEqual(['uci', 'setoption name Hash value 32', 'ucinewgame', 'isready']);
   });
 
+  it('reports the last iteration that every line finished, so scores share a depth', async () => {
+    await e.init();
+    const h = e.search({ ...A, multiPv: 2 });
+    const info = (d: number, rank: number, cp: number) =>
+      t.h.onLine(`info depth ${d} multipv ${rank} score cp ${cp} pv e2e${rank + 2}`);
+    info(14, 1, 10);
+    info(14, 2, 5);
+    info(15, 1, 90); // time runs out before the second line reaches depth 15
+    t.h.onLine('bestmove e2e3');
+    const r = await h.result;
+    expect(r.depth).toBe(14);
+    expect(r.lines.map((l) => [l.depth, l.score.value])).toEqual([
+      [14, 10],
+      [14, 5],
+    ]);
+  });
+
   it('sends position history, MultiPV, limits and searchmoves', async () => {
     await e.init();
     const h = e.search({

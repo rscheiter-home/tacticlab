@@ -69,6 +69,8 @@ interface Job {
   settled: boolean;
   startedAt: number;
   lines: Map<number, InfoLine>;
+  /** The lines of the last iteration in which every rank reached the same depth. */
+  even: Map<number, InfoLine> | null;
   stopSent: boolean;
   /** Stopped to let an urgent search run; goes back in the queue instead of finishing. */
   preempted: boolean;
@@ -166,6 +168,7 @@ export class EngineService {
         settled: false,
         startedAt: 0,
         lines: new Map(),
+        even: null,
         stopSent: false,
         preempted: false,
       };
@@ -289,11 +292,10 @@ export class EngineService {
   }
 
   private snapshot(job: Job, bestMove: string | null): SearchResult {
-    const lines = [...job.lines.values()].sort((a, b) => a.multipv - b.multipv);
+    const lines = [...(job.even ?? job.lines).values()].sort((a, b) => a.multipv - b.multipv);
     return {
       lines,
       bestMove: bestMove ?? lines[0]?.pv[0] ?? null,
-      // The weakest line decides: while an iteration is in progress the ranks differ in depth.
       depth: lines.length ? Math.min(...lines.map((l) => l.depth)) : 0,
       elapsedMs: this.opts.now() - job.startedAt,
     };
@@ -313,6 +315,9 @@ export class EngineService {
     if (m.type === 'info') {
       if (job.settled || m.info.bound || (m.info.pv.length === 0 && m.info.depth > 0)) return;
       if (m.info.pv.length > 0) job.lines.set(m.info.multipv, m.info);
+      // A search that runs out of time mid-iteration leaves the ranks at different depths. Scores are only
+      // comparable at the same depth, so results come from the last iteration that every rank finished.
+      if ([...job.lines.values()].every((l) => l.depth === m.info.depth)) job.even = new Map(job.lines);
       // Report once per completed iteration, when the last rank has arrived.
       if (m.info.multipv >= job.lines.size) job.onUpdate?.(this.snapshot(job, null));
     } else if (m.type === 'bestmove') {
@@ -324,6 +329,7 @@ export class EngineService {
         job.preempted = false;
         job.stopSent = false;
         job.lines.clear();
+        job.even = null;
         const at = this.queue.findIndex((j) => !j.urgent);
         this.queue.splice(at < 0 ? this.queue.length : at, 0, job);
       } else this.settle(job, result);

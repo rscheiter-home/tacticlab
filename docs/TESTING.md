@@ -24,9 +24,44 @@ npm run test:pipeline  # Python pipeline tests (uv creates pipeline/.venv on fir
 | `src/__tests__/boardPieces.test.ts`      | 4     | Board geometry for both orientations, piece identity tracking through moves, captures, castling and promotion, invalid FEN handling.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `test/integration/trainer.test.ts`       | 21    | Real SQLite (`node:sqlite`) with the 400-puzzle fixture: every fixture puzzle replayed to the end, indexes, selection by rating and theme, bounds and exclusions, window widening, match counts, idempotent migrations, attempt recording and rating persistence, unrated repeats and modes, adaptive difficulty following performance, review scheduling, theme and custom filters, daily workout (including skips), bookmarks, streaks, personal bests, weak themes, export and import round trip, reset, transaction serialisation, skipping puzzles missing from the dataset, Rush excluded from average solve time, recovery from corrupt stored values. |
 | `test/integration/dataset.test.ts`       | 5     | The shipped 50,000-puzzle database: checksum matches `datasetInfo.ts`, metadata, every puzzle replayed with chess.js and correctly oriented, coverage of every rating band from 600 to 2500 (at least 1,500 each) and every theme category (at least 150 each), average selection time under 5 ms.                                                                                                                                                                                                                                                                                                                                                            |
+| `src/__tests__/engine.test.ts`           | 15    | Engine service against a scripted engine: handshake, job queue, stale output, cancellation, preemption, watchdog, restart, suspend and resume.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `src/__tests__/analysisDomain.test.ts`   | 20    | Scores, move tree, material counting, comparison verdicts, explanations and their evidence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `test/integration/analysis.test.ts`      | 17    | The shipped Stockfish build running in Node: forced mates, promotion, castling, en passant, comparison, cache, isolation from training data, schema 1 upgrade, engine page without external references.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `pipeline/tests/test_core.py`            | 9     | CSV parsing with and without header, validation, filters, deterministic seeded keys, bottom-k, water-filling allocation, deterministic selection, end-to-end database build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Latest results
+
+Analysis feature, 2026-12-18: TypeScript, ESLint and Prettier clean, **Jest 9 suites, 128 tests passed**. The pipeline did not change and its tests were not rerun.
+
+### Analysis performance (Release builds, 2026-12-18)
+
+Measured with a temporary screen (since removed) that ran five positions. Physical iPhone 17 and iPhone 17 Pro simulator, one run each after the last optimisation.
+
+| Measurement                                   | iPhone 17                | Simulator                |
+| --------------------------------------------- | ------------------------ | ------------------------ |
+| Engine start, first time                      | 301 ms (529 ms earlier)  | 687 ms                   |
+| Engine start, later                           | 177 to 182 ms            | 525 to 533 ms            |
+| First useful evaluation (depth 8)             | 61 to 62 ms              | 61 to 62 ms              |
+| Depth 14 reached                              | 62 to 402 ms             | 62 to 180 ms             |
+| Initial analysis, three lines                 | 801 ms, depth 16 to 18   | 803 ms, depth 17 to 19   |
+| Move comparison complete                      | 2.05 to 2.11 s           | 2.04 to 2.08 s           |
+| Speed                                         | 1.06 to 1.25 million n/s | 1.18 to 1.44 million n/s |
+| Cancel until the next position's first result | 67 to 98 ms              | 70 to 105 ms             |
+| Longest JavaScript stall during a search      | 48 ms (405 ms before)    | 37 ms (240 ms before)    |
+| Frames per second during a search             | 58 (50 before)           | 59 (54 before)           |
+
+"Before" is the same test before engine updates were limited to five per second and lines to 16 half-moves.
+
+- Memory, simulator only, during the benchmark (before the optimisation): app 335 MB, engine's WebKit process 466 MB resident. Not measured on the phone.
+- Size: the installed iPhone app grew from 62.2 MB to 66.8 MB (+4.5 MB); the engine page is 2.5 MB of that.
+
+### Analysis on the simulator (Release build)
+
+Verified: upgrade of a copy of a real progress database (123 attempts, rating, reviews and workouts unchanged); wrong move, analysis, return and solve, with the rating unchanged, one attempt recorded and analysis time not counted; History, including attempts without recorded moves; flip with arrows; knight promotion through the picker; license screen. Found and fixed here: arrows did not turn with a flipped board; "N pawns ahead" described a change in material, not the balance. An intermittent test failure led to a third: when time ran out mid-iteration, the two compared moves could be one depth apart (3 of 40 searches in a direct probe); results now come from the last iteration both moves finished.
+
+Not tested: airplane mode, the engine error and retry screen, dark mode on the release build, VoiceOver in analysis, Puzzle Rush by hand since this change, and Android.
+
+### Earlier results
 
 Run on 2026-12-17, macOS (Darwin 25.6), Node 24.18, Python 3.14.6.
 

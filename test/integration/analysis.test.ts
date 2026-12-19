@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
 import { AnalysisCacheRepo } from '../../src/data/analysisCacheRepo';
+import { migrate, MIGRATIONS } from '../../src/data/migrations';
 import { ProgressRepo } from '../../src/data/progressRepo';
 import { PuzzleRepo } from '../../src/data/puzzleRepo';
 import { explain } from '../../src/domain/analysis/explain';
@@ -12,7 +13,7 @@ import { EngineCancelled, EngineService } from '../../src/engine/EngineService';
 import { ENGINE_ID } from '../../src/engine/engineInfo';
 import { Trainer } from '../../src/services/trainer';
 import { ENGINE_JS, NodeEngineTransport } from '../helpers/nodeEngine';
-import { testDb } from '../helpers/nodeSql';
+import { nodeSql, testDb } from '../helpers/nodeSql';
 
 /** Runs the exact engine build that ships in the app. */
 jest.setTimeout(60_000);
@@ -227,6 +228,30 @@ describe('isolation from training data', () => {
     old.tables.attempts.forEach((r: Record<string, unknown>) => delete r.wrong_moves);
     await trainer.importProgress(JSON.stringify(old));
     expect(await progress.wrongMovesFor(p.id)).toEqual([]);
+  });
+});
+
+describe('upgrade from schema 1', () => {
+  it('keeps every row of a populated database', async () => {
+    const db = nodeSql();
+    await db.exec(MIGRATIONS[0]!);
+    await db.exec('PRAGMA user_version = 1');
+    await db.run("INSERT INTO kv(key, value) VALUES ('player.rating', '1437'), ('player.games', '12')");
+    await db.run(
+      `INSERT INTO attempts(puzzle_id, mode, started_at, duration_ms, outcome, hints, revealed, rated,
+         puzzle_rating, rating_before, rating_after, local_day)
+       VALUES ('abc', 'adaptive', 1, 2, 'failed', 0, 0, 1, 1400, 1450, 1437, '2026-12-17')`,
+    );
+    await db.run("INSERT INTO attempt_themes(attempt_id, theme) VALUES (1, 'fork')");
+    await db.run("INSERT INTO bookmarks(puzzle_id, created_at) VALUES ('abc', 5)");
+    const tables = ['kv', 'attempts', 'attempt_themes', 'bookmarks'];
+    const dump = () => Promise.all(tables.map((t) => db.all<Record<string, unknown>>(`SELECT * FROM ${t}`)));
+    const before = await dump();
+    await migrate(db);
+    const after = await dump();
+    expect(after[1]!.map(({ wrong_moves, ...rest }) => [wrong_moves, rest])).toEqual([[null, before[1]![0]]]);
+    expect([after[0], after[2], after[3]]).toEqual([before[0], before[2], before[3]]);
+    expect(await new ProgressRepo(db).wrongMovesFor('abc')).toEqual([]);
   });
 });
 

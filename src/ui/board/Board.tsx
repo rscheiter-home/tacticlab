@@ -343,7 +343,7 @@ export function Board({
         {arrows.length > 0 && (
           // Keyed by content: react-native-svg does not repaint when only a marker definition changes.
           <Svg
-            key={arrows.map((a) => a.from + a.to + a.color).join()}
+            key={orientation + arrows.map((a) => a.from + a.to + a.color).join()}
             width={size}
             height={size}
             style={StyleSheet.absoluteFill}

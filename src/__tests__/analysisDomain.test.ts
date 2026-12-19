@@ -174,7 +174,7 @@ describe('material', () => {
     expect(m(5, 'q', 'qr')?.text).toBe('win a rook');
     expect(m(2, '', 'pp')?.text).toBe('win two pawns');
     expect(m(0, 'q', 'q')).toBeNull();
-    expect(m(8, '', '')?.text).toBe('come out 8 pawns ahead in material');
+    expect(m(8, '', '')?.text).toBe('gain material worth 8 pawns');
   });
 });
 
