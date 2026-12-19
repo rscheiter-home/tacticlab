@@ -464,6 +464,19 @@ describe('PGN', () => {
     expect(parsePgn('1. e4 e5 2. Nf3').games[0]!.moves).toHaveLength(3);
   });
 
+  it('accepts the curly quotes and dashes a phone keyboard makes', () => {
+    const r = parsePgn(
+      '[White \u201CMorphy\u201D] [Result \u201C1-0\u201D] 1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. O\u2013O 1\u20130',
+    );
+    expect(r.games[0]!.headers.White).toBe('Morphy');
+    expect(r.games[0]!.moves).toHaveLength(7);
+    expect(r.games[0]!.result).toBe('white');
+  });
+
+  it('explains unreadable text without parser jargon', () => {
+    expect(() => parsePgn('1. e4 [?] e5')).toThrow(/could not be read as chess moves/);
+  });
+
   it('rejects what it cannot read, and keeps the good games of a file', () => {
     expect(() => parsePgn('')).toThrow(PgnError);
     expect(() => parsePgn('hello world')).toThrow(PgnError);

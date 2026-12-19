@@ -276,7 +276,7 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
     hintLevel > 0
       ? best
         ? hintLevel === 1
-          ? 'Hint: look at the highlighted piece. Ask again to see the move.'
+          ? 'Hint: the marked piece. Tap again for the move.'
           : `Hint: ${best.san}`
         : 'Looking for a hint…'
       : null;

@@ -51,7 +51,13 @@ export function parsePgnGame(pgn: string): PgnGame {
   try {
     chess.loadPgn(pgn);
   } catch (e) {
-    throw new PgnError(`This is not a valid game: ${(e as Error).message.split('\n')[0]}`);
+    const why = (e as Error).message.split('\n')[0]!;
+    // The grammar's own message ("Expected brace comment, end of input…") helps nobody.
+    throw new PgnError(
+      /^Expected /.test(why)
+        ? 'This is not a valid game: part of the text could not be read as chess moves.'
+        : `This is not a valid game: ${why}`,
+    );
   }
   const verbose = chess.history({ verbose: true });
   if (verbose.length === 0) throw new PgnError('The game has no moves.');
@@ -84,10 +90,17 @@ export interface PgnImport {
   errors: string[];
 }
 
+/** Undoes "smart punctuation": phones turn the quotes and hyphens of typed PGN into typographic ones. */
+function plainPunctuation(text: string): string {
+  return text
+    .replace(/(\[\w+\s+)[\u201C\u201D\u201E]([^\]\r\n]*?)[\u201C\u201D]\s*\]/g, '$1"$2"]')
+    .replace(/([O0-9])[\u2010-\u2014](?=[O0-9])/g, '$1-');
+}
+
 /** Reads every game in the text. Throws only when nothing can be read; otherwise bad games are listed. */
 export function parsePgn(text: string): PgnImport {
   if (text.length > MAX_PGN_CHARS) throw new PgnError('This file is too large (over 2 MB).');
-  const parts = splitPgn(text);
+  const parts = splitPgn(plainPunctuation(text));
   if (parts.length === 0) throw new PgnError('There is no game in this text.');
   const games: PgnGame[] = [];
   const errors: string[] = [];
