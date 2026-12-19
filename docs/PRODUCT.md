@@ -72,7 +72,40 @@ Every category has at least a few hundred puzzles (most have thousands).
 
 An Elo-style estimate. Each attempt is treated as a game against the puzzle's Lichess rating: a clean solve scores 1, a solve with help 0.5, a failure 0. The adjustment factor is 40 for the first 20 rated puzzles (shown as "provisional"), then 24, then 16 after 100 puzzles. The rating stays between 400 and 3200. New players pick a starting level on first launch (800 to 2100) and can reset it later in Settings.
 
+## Playing the computer
+
+The **Play** tab starts a game, resumes an unfinished one, and leads to the history, statistics and import. The last settings are remembered, so a new game is one tap.
+
+- **Opponent:** 600 to 3000 in steps of 25, eight presets, and "recommended", which is your own gameplay rating. The app shows whether the opponent is easier or harder and what a win, draw or loss would change. From 1320 the engine's own strength limit is used; below that the app approximates a weaker player and says so.
+- **Color:** White, Black or random. **Time:** no limit (default), 5 + 3, 10, 15 + 10, 30 minutes or custom.
+- **Modes:**
+  - _Rated_: no help of any kind on screen.
+  - _Friendly_: take back freely, optional evaluation bar.
+  - _Assisted_: evaluation bar, hints in two steps, best-move arrow, and exploring the position with the engine.
+- **Help in a rated game** is always possible, but asks first and makes the game unrated for good.
+- **During the game:** clocks, captured pieces, move list with stepping back, flip, resign, claim a draw (threefold repetition, 50 moves), offer a draw. The computer accepts when it is not better, from move 21 on.
+- **Leaving** is safe at any moment. The game is saved after each move and the clock stops.
+
+### Gameplay rating
+
+Separate from the puzzle rating. Elo with K = 40 for the first ten rated games ("provisional") and 20 after that. It starts at 1200 or at the level chosen for the first rated game. It measures play against this app's computer only and is not a Chess.com, Lichess or FIDE rating.
+
+### Game review
+
+After a game, or for an imported one, the app analyses every move on the device:
+
+- evaluation graph, estimated accuracy and move quality for both sides, critical moments
+- **Mistakes:** one at a time, with what was better, the reason where it can be verified, and Retry
+- **Moves** and **Engine:** step through the game, try any move, see the engine's answer, compare an idea with the game move, and return to the game with one tap
+- analysis can be paused and continues where it stopped
+
+### History, PGN and statistics
+
+Games can be filtered, deleted, exported and imported as PGN. Imported games can be reviewed but never count for the rating or the results. Deleting a rated game keeps its rating change. Statistics (Progress > Gameplay) show the rating curve, results, accuracy and errors per game, and breakdowns by color, opponent, time and opening.
+
 ## Progress
+
+Puzzles and Gameplay are separate views. Puzzles shows:
 
 - Current rating and rating history chart
 - Current and longest daily streak, puzzles this week
@@ -85,7 +118,7 @@ Mistake review counts (due, scheduled, mastered) are on the Review tab.
 
 ## Settings
 
-Appearance (system, light, dark), board theme (Walnut, Meadow, Ocean, Slate) with a live preview, board coordinates, piece animations, sound, haptics, difficulty, auto-advance after a clean solve, "set my level", export progress, import progress (with confirmation, replaces current progress), reset progress (keeps settings), and an About section with dataset version and credits.
+Appearance (system, light, dark), board theme (Walnut, Meadow, Ocean, Slate) with a live preview, board coordinates, piece animations, sound, haptics, difficulty, auto-advance after a clean solve, "set my level", export progress, import progress (with confirmation, replaces current progress), clear analysis data (keeps games and ratings), reset progress (keeps settings), and an About section with dataset version and credits.
 
 ## Export and import
 

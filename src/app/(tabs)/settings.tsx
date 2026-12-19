@@ -95,7 +95,7 @@ export default function SettingsScreen() {
   const reset = () =>
     Alert.alert(
       'Reset all progress?',
-      'This permanently deletes your rating, history, reviews and bookmarks on this device. Settings are kept. Consider exporting first.',
+      'This permanently deletes your puzzle and gameplay ratings, history, games, reviews and bookmarks on this device. Settings are kept. Consider exporting first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -105,6 +105,20 @@ export default function SettingsScreen() {
             await trainer.resetProgress();
             bumpData();
           },
+        },
+      ],
+    );
+
+  const clearAnalysis = () =>
+    Alert.alert(
+      'Clear analysis data?',
+      'Deletes stored engine results to free space. Your games, ratings and puzzle progress stay. Games can be analyzed again.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Clear',
+          style: 'destructive',
+          onPress: () => void trainer.progress.clearEngineData().then(bumpData),
         },
       ],
     );
@@ -238,7 +252,11 @@ export default function SettingsScreen() {
         <Divider />
         <SwitchRow title="Haptics" value={settings.haptics} onChange={(v) => updateSettings({ haptics: v })} />
         <Divider />
-        <Row title="Set my level" subtitle={`Current rating ${Math.round(player.rating)}`} onPress={recalibrate} />
+        <Row
+          title="Set my level"
+          subtitle={`Current puzzle rating ${Math.round(player.rating)}`}
+          onPress={recalibrate}
+        />
       </Card>
 
       <SectionTitle>Your data</SectionTitle>
@@ -258,8 +276,15 @@ export default function SettingsScreen() {
         />
         <Divider />
         <Row
+          title="Clear analysis data"
+          subtitle="Keeps your games and ratings"
+          onPress={clearAnalysis}
+          testID="clear-analysis"
+        />
+        <Divider />
+        <Row
           title="Reset progress"
-          subtitle="Erase rating, history and reviews"
+          subtitle="Erase ratings, history, games and reviews"
           onPress={reset}
           right={<T color={c.danger}>Reset</T>}
         />

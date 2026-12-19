@@ -409,7 +409,12 @@ export class ProgressRepo {
     'personal_bests',
     'rush_runs',
     'workouts',
+    'games',
+    'game_ratings',
   ] as const;
+
+  /** Gameplay tables, and the settings keys that belong to them. */
+  private static readonly GAME_TABLES: readonly string[] = ['games', 'game_ratings'];
 
   async dumpTables(): Promise<Record<string, Record<string, SqlValue>[]>> {
     const out: Record<string, Record<string, SqlValue>[]> = {};
@@ -419,10 +424,17 @@ export class ProgressRepo {
     return out;
   }
 
-  /** Replaces all progress with the given rows, atomically. */
-  async replaceAll(tables: Record<string, Record<string, SqlValue>[]>): Promise<void> {
+  /**
+   * Replaces all progress with the given rows, atomically. Backups made before
+   * games existed do not mention them; `keepGames` leaves the games on this
+   * device alone in that case.
+   */
+  async replaceAll(tables: Record<string, Record<string, SqlValue>[]>, keepGames = false): Promise<void> {
     await this.db.transaction(async () => {
-      for (const t of [...ProgressRepo.TABLES].reverse()) await this.db.run(`DELETE FROM ${t}`);
+      for (const t of [...ProgressRepo.TABLES].reverse()) {
+        if (keepGames && ProgressRepo.GAME_TABLES.includes(t)) continue;
+        await this.db.run(`DELETE FROM ${t}${keepGames && t === 'kv' ? " WHERE key NOT LIKE 'game.%'" : ''}`);
+      }
       for (const t of ProgressRepo.TABLES) {
         for (const row of tables[t] ?? []) {
           const cols = Object.keys(row);
@@ -439,7 +451,16 @@ export class ProgressRepo {
 
   async resetAll(): Promise<void> {
     await this.replaceAll({});
-    await this.db.run('DELETE FROM analysis_cache');
+    await this.clearEngineData();
+  }
+
+  /** Deletes stored engine results only. Games, ratings and puzzle progress stay. */
+  async clearEngineData(): Promise<void> {
+    await this.db.transaction(async () => {
+      await this.db.run('DELETE FROM analysis_cache');
+      await this.db.run('DELETE FROM game_analysis');
+      await this.db.run("UPDATE games SET analysis_state = 'none', summary = NULL");
+    });
   }
 }
 

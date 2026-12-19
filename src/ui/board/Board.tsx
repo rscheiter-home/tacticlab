@@ -115,7 +115,7 @@ export function Board({
   const [dragId, setDragId] = useState<string | null>(null);
   const dragX = useSharedValue(0);
   const dragY = useSharedValue(0);
-  const dragStart = useRef<{ square: Square; wasSelected: boolean } | null>(null);
+  const dragStart = useRef<{ square: Square; wasSelected: boolean; fen: string } | null>(null);
 
   // Piece identities persist across positions so moves animate. Derived
   // during render from the previous render's pieces (React's "adjust state
@@ -187,7 +187,7 @@ export function Board({
       onInteract?.('select');
       const piece = pieces.find((p) => p.square === s);
       if (piece) {
-        dragStart.current = { square: s, wasSelected };
+        dragStart.current = { square: s, wasSelected, fen };
         dragX.value = e.nativeEvent.locationX - sq / 2;
         dragY.value = e.nativeEvent.locationY - sq / 2;
         setDragId(piece.id);
@@ -208,7 +208,8 @@ export function Board({
     const start = dragStart.current;
     dragStart.current = null;
     setDragId(null);
-    if (!start) return;
+    // The position changed during the drag: the move was meant for another position.
+    if (!start || start.fen !== fen) return;
     const s = pointToSquare(e);
     if (!s || s === start.square) {
       // A tap on an already selected piece deselects it.
@@ -298,7 +299,7 @@ export function Board({
         style={StyleSheet.absoluteFill}
         pointerEvents="box-only"
         onStartShouldSetResponder={() => canMove}
-        onMoveShouldSetResponder={() => canMove}
+        // Only on touch start: a finger that was already sliding when the turn changed must not pick up a piece.
         onResponderGrant={onGrant}
         onResponderMove={onResponderMove}
         onResponderRelease={onRelease}

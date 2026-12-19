@@ -25,6 +25,14 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="play"
+        options={{
+          title: 'Play',
+          tabBarIcon: ({ color }) => <TabIcon name="play" color={color} />,
+          tabBarButtonTestID: 'tab-play',
+        }}
+      />
+      <Tabs.Screen
         name="explore"
         options={{
           title: 'Explore',

@@ -2,16 +2,20 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useColorScheme } from 'react-native';
 
 import { AnalysisCacheRepo } from '../data/analysisCacheRepo';
+import { GameRepo } from '../data/gameRepo';
 import { ProgressRepo } from '../data/progressRepo';
 import { PuzzleRepo } from '../data/puzzleRepo';
 import { openDatabases } from '../data/expoDb';
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
 import { ANALYSIS } from '../engine/engineInfo';
+import { GameService } from '../services/games';
 import { Trainer, type PlayerState } from '../services/trainer';
 import { DARK, LIGHT, type Palette } from '../ui/theme';
 
 interface AppContextValue {
   trainer: Trainer;
+  /** Games against the computer and the gameplay rating; independent of puzzle training. */
+  games: GameService;
   /** Engine results only; separate from training data. */
   analysisCache: AnalysisCacheRepo;
   settings: Settings;
@@ -39,6 +43,7 @@ export function AppProvider({
   renderBoot?: (s: BootState, isDark: boolean) => ReactNode;
 }) {
   const [trainer, setTrainer] = useState<Trainer | null>(null);
+  const [games, setGames] = useState<GameService | null>(null);
   const [analysisCache, setAnalysisCache] = useState<AnalysisCacheRepo | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [player, setPlayer] = useState<PlayerState>({ rating: 1200, games: 0, onboarded: true });
@@ -51,12 +56,14 @@ export function AppProvider({
     (async () => {
       try {
         const { sql } = await openDatabases();
-        const t = new Trainer(new PuzzleRepo(sql), new ProgressRepo(sql));
+        const progress = new ProgressRepo(sql);
+        const t = new Trainer(new PuzzleRepo(sql), progress);
         const [s, p] = await Promise.all([t.settings(), t.player()]);
         if (cancelled) return;
         setSettings(s);
         setPlayer(p);
         setAnalysisCache(new AnalysisCacheRepo(sql, ANALYSIS.cacheRows));
+        setGames(new GameService(new GameRepo(sql), progress));
         setTrainer(t);
         setBoot({ status: 'ready' });
       } catch (e) {
@@ -93,9 +100,10 @@ export function AppProvider({
 
   const value = useMemo(
     () =>
-      trainer && analysisCache
+      trainer && games && analysisCache
         ? {
             trainer,
+            games,
             analysisCache,
             settings,
             updateSettings,
@@ -107,7 +115,19 @@ export function AppProvider({
             isDark,
           }
         : null,
-    [trainer, analysisCache, settings, updateSettings, player, refreshPlayer, dataVersion, bumpData, colors, isDark],
+    [
+      trainer,
+      games,
+      analysisCache,
+      settings,
+      updateSettings,
+      player,
+      refreshPlayer,
+      dataVersion,
+      bumpData,
+      colors,
+      isDark,
+    ],
   );
 
   if (boot.status !== 'ready' || !value) return renderBoot ? renderBoot(boot, isDark) : null;

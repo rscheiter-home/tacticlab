@@ -61,7 +61,7 @@ meta(key PRIMARY KEY, value)   -- dataset version, source checksum, seed, filter
 
 Theme filters use `puzzle_themes`, keyed by `(theme, rating)`. Composite categories (for example "mate in three or more") expand to several tags. On the production database, selection averages well under 5 ms in the integration tests.
 
-### Progress database schema (version 2)
+### Progress database schema (version 3)
 
 ```sql
 kv(key PRIMARY KEY, value)                        -- settings (JSON), player.rating, player.games, player.onboarded
@@ -75,6 +75,17 @@ personal_bests(mode PRIMARY KEY, score, achieved_at)
 rush_runs(id, started_at, score, strikes)
 workouts(day PRIMARY KEY, minutes, puzzle_ids JSON, completed_ids JSON, created_at)
 analysis_cache(key PRIMARY KEY, entry JSON, used_at)   -- v2: engine results, bounded, not exported
+
+-- v3: gameplay. New tables only; nothing above changed.
+games(id, source 'app'|'import', status 'active'|'finished', mode, original_mode, rated, player_color,
+      strength, bot JSON, initial_fen, current_fen, moves JSON, plies, time_initial_ms, time_increment_ms,
+      clock_w, clock_b, takebacks, draw_offer_ply, started_at, updated_at, finished_at, active_ms,
+      result, reason, eco, opening, headers JSON, analysis_state, summary JSON)
+      UNIQUE INDEX on rated WHERE status = 'active' AND rated = 1        -- one unfinished rated game
+game_ratings(id, game_id UNIQUE, completed_at, opponent_rating, expected, score, k,
+             rating_before, rating_after, rating_change, provisional, player_color, time controls)
+game_analysis(game_id PRIMARY KEY -> games.id ON DELETE CASCADE, engine_id, data JSON, updated_at)
+                                                      -- engine results, bounded, not exported
 ```
 
 `local_day` is the device-local calendar day (`YYYY-MM-DD`) at the time of the attempt, so streaks and daily activity follow the user's own days.
@@ -116,6 +127,45 @@ analysis_cache(key PRIMARY KEY, entry JSON, used_at)   -- v2: engine results, bo
 - **Tuning:** all limits are in `src/engine/engineInfo.ts`.
 
 Lifecycle: the engine starts when the screen opens and is destroyed when it closes. Going to the background cancels all searches; returning issues them again.
+
+## Gameplay
+
+```
+ play, game-setup, game, game-review, games, import-game (src/app)      Progress > Gameplay
+        |                    |                     |
+        v                    v                     v
+ GameController         useGameAnalysis       GameService (src/services/games.ts)
+ (one running game:     (full-game pass)      (start, save, rate, PGN, preferences)
+  turns, clock, bot)         |                     |
+        |                    v                     v
+        v              analyzeGame            GameRepo (src/data/gameRepo.ts)
+   EngineBot           (src/engine)
+        \                    /
+         v                  v
+     EngineService, Analyzer: the same as in puzzle analysis
+
+ Pure domain (src/domain/game): game, rules, clock, strength, gameRating, classify, review, pgn, openings, gameStats
+```
+
+- **A game** is an immutable record (`game.ts`): every action returns a new one or null. The controller holds the current one, runs the clock and asks the bot for moves.
+- **Persistence:** the game is saved after every move, takeback, pause and result, so it survives the app being closed at any moment. Saves are queued in order. If one fails, the screen says so and offers to retry.
+- **The result and the rating** are written in one transaction, and `game_ratings.game_id` is unique, so finishing twice rates once.
+- **Late engine answers:** a bot search is tied to the position it was asked for and is cancelled by a takeback, a pause, the end of the game or leaving. `EngineService` adds its own barrier (D21).
+- **Clock:** counted from timestamps, not ticks. Starts with the first move and stops in the background or when the screen is left.
+- **Engine lifetime:** `EngineSlot` mounts the hidden engine page while a game screen has focus, and only then.
+- **Full-game analysis** (`gameAnalysis.ts`): a scan of every position, then a detailed comparison of suspicious moves, worst first. The state is plain data, stored as it grows and resumed from there. The position on the board always has priority.
+- **Review tree:** the same `moveTree` as puzzle analysis. Nodes 0 to N are the game and can never change; anything with a higher id is a variation.
+- **Extension points:** strength mapping in `strength.ts`, limits in `engineInfo.ts`, opponents behind the `Bot` interface in `bot.ts`.
+
+### Puzzles from your own games (planned, not built)
+
+The data needed already exists: `game_analysis` keeps, for every mistake, the position, the best move with its line, the second line's score and the loss. A later version could:
+
+1. Collect mistakes of at least 10 points where the best line wins material or mates (`explain.ts` facts).
+2. Keep only positions with one clearly best move: search again with two lines, at depth, and require a gap of at least 20 points at every move of the player.
+3. Build a record in the existing puzzle shape (the position before the opponent's last move, then the moves), so `puzzleSession`, the board and analysis work unchanged.
+4. Store it in a new `own_puzzles` table in progress.db with a link to the game, never in the bundled puzzle database, and leave it out of the puzzle rating: such puzzles have no measured rating.
+5. Offer it as one entry in Review ("From your games") using the existing spaced repetition.
 
 ## Board
 
@@ -160,7 +210,7 @@ A UTF-8 JSON file, written by `buildExport` and read by `parseExport` in `src/do
   "format": "tacticlab-progress",
   "version": 1,
   "exportedAt": "2026-12-17T10:00:00.000Z",
-  "app": { "name": "TacticLab", "version": "1.0.0", "schemaVersion": 2 },
+  "app": { "name": "TacticLab", "version": "1.0.0", "schemaVersion": 3 },
   "puzzleDataset": "lichess-5ca83388-tacticlab-v1-50000",
   "tables": {
     "kv": [
@@ -173,14 +223,16 @@ A UTF-8 JSON file, written by `buildExport` and read by `parseExport` in `src/do
     "bookmarks": [],
     "personal_bests": [],
     "rush_runs": [],
-    "workouts": []
+    "workouts": [],
+    "games": [],
+    "game_ratings": []
   }
 }
 ```
 
-- `tables` holds every progress table except `analysis_cache`, one object per row, with the column names of the schema above.
+- `tables` holds every progress table except `analysis_cache` and `game_analysis`, one object per row, with the column names of the schema above.
 - `format` must be `tacticlab-progress`. `version` is the file format version (currently 1). `app.schemaVersion` is the progress database schema version that produced it.
-- Import rejects files with the wrong format, a newer format or schema version, missing required tables (`kv`, `attempts`, `review_items`, `bookmarks`) or malformed rows, and explains why. A valid import replaces all progress in one transaction. Files from schema version 1 import normally; their attempts simply have no recorded wrong moves.
+- Import rejects files with the wrong format, a newer format or schema version, missing required tables (`kv`, `attempts`, `review_items`, `bookmarks`) or malformed rows, and explains why. A valid import replaces all progress in one transaction. Files from schema version 1 import normally; their attempts simply have no recorded wrong moves. Files from before version 3 have no `games` or `game_ratings`; both are optional.
 
 ## Configuration and permissions
 

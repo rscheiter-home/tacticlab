@@ -42,6 +42,10 @@ function Navigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="analysis" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="game-review" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="game-setup" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="import-game" options={{ presentation: 'modal' }} />
         <Stack.Screen name="rush" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="engine-license" options={{ presentation: 'modal' }} />

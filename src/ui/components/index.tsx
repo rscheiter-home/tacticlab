@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -20,17 +21,24 @@ export function Screen({
   children,
   scroll = true,
   padded = true,
+  sheet = false,
   style,
 }: {
   children: ReactNode;
   scroll?: boolean;
   padded?: boolean;
+  /** Shown as a modal card. On iOS it starts below the status bar, which the insets do not know. */
+  sheet?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const content = [
-    { paddingTop: insets.top + space.md, paddingHorizontal: padded ? space.lg : 0, paddingBottom: space.xxl },
+    {
+      paddingTop: sheet && Platform.OS === 'ios' ? space.xl : insets.top + space.md,
+      paddingHorizontal: padded ? space.lg : 0,
+      paddingBottom: space.xxl,
+    },
     style,
   ];
   if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, content]}>{children}</View>;

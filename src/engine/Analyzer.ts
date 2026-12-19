@@ -224,12 +224,20 @@ export class Analyzer {
    * choice, the search is repeated with it included.
    */
   compare(
-    r: { rootFen: string; moves: string[]; attempt: string | null; solution: string; deep?: boolean },
+    r: {
+      rootFen: string;
+      moves: string[];
+      attempt: string | null;
+      solution: string;
+      deep?: boolean;
+      /** Overrides the time for the joint search. */
+      movetimeMs?: number;
+    },
     onUpdate?: (c: Comparison) => void,
   ): Handle<Comparison> {
     let cancelled = false;
     let active: Handle<PositionAnalysis> | null = null;
-    const movetimeMs = r.deep ? ANALYSIS.compareDeepMs : ANALYSIS.compareMs;
+    const movetimeMs = r.movetimeMs ?? (r.deep ? ANALYSIS.compareDeepMs : ANALYSIS.compareMs);
     const base = { rootFen: r.rootFen, moves: r.moves };
     const step = (req: Partial<PositionRequest>, update?: (a: PositionAnalysis) => void) => {
       if (cancelled) throw new EngineCancelled();

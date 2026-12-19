@@ -91,6 +91,69 @@ export const MIGRATIONS: string[] = [
   );
   CREATE INDEX idx_analysis_cache_used ON analysis_cache(used_at);
   `,
+  // 3: games against the computer. Separate from puzzle training in every table.
+  `
+  CREATE TABLE games (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source TEXT NOT NULL CHECK (source IN ('app','import')),
+    status TEXT NOT NULL CHECK (status IN ('active','finished')),
+    mode TEXT NOT NULL,
+    original_mode TEXT NOT NULL,
+    rated INTEGER NOT NULL,
+    player_color TEXT,
+    strength INTEGER,
+    bot TEXT,
+    initial_fen TEXT NOT NULL,
+    current_fen TEXT NOT NULL,
+    moves TEXT NOT NULL,
+    plies INTEGER NOT NULL,
+    time_initial_ms INTEGER,
+    time_increment_ms INTEGER,
+    clock_w INTEGER,
+    clock_b INTEGER,
+    takebacks INTEGER NOT NULL DEFAULT 0,
+    draw_offer_ply INTEGER,
+    started_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    finished_at INTEGER,
+    active_ms INTEGER NOT NULL DEFAULT 0,
+    result TEXT,
+    reason TEXT,
+    eco TEXT,
+    opening TEXT,
+    headers TEXT,
+    analysis_state TEXT NOT NULL DEFAULT 'none',
+    summary TEXT
+  );
+  CREATE INDEX games_finished ON games(status, finished_at);
+  CREATE UNIQUE INDEX games_one_active_rated ON games(rated) WHERE status = 'active' AND rated = 1;
+
+  -- One row per rated game. No foreign key: deleting a game must not change the rating history.
+  CREATE TABLE game_ratings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    game_id INTEGER NOT NULL UNIQUE,
+    completed_at INTEGER NOT NULL,
+    opponent_rating INTEGER NOT NULL,
+    expected REAL NOT NULL,
+    score REAL NOT NULL,
+    k INTEGER NOT NULL,
+    rating_before INTEGER NOT NULL,
+    rating_after INTEGER NOT NULL,
+    rating_change INTEGER NOT NULL,
+    provisional INTEGER NOT NULL,
+    player_color TEXT NOT NULL,
+    time_initial_ms INTEGER,
+    time_increment_ms INTEGER
+  );
+
+  -- Engine results for game review. Derived data: can be deleted and computed again.
+  CREATE TABLE game_analysis (
+    game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,
+    engine_id TEXT NOT NULL,
+    data TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+  );
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;
