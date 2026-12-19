@@ -1,6 +1,6 @@
 # App Store listing
 
-Draft for version 1.0.0. Nothing is submitted without the owner's go-ahead.
+Version 1.0.0 (build 5) was submitted for App Review on 2026-12-19 with the owner's go-ahead, using the gameplay text below. It is set to release automatically on approval, in every country or region except mainland China. Mac and Vision Pro availability is off because neither was tested.
 
 | Field              | Value                                                              |
 | ------------------ | ------------------------------------------------------------------ |
@@ -15,7 +15,7 @@ Draft for version 1.0.0. Nothing is submitted without the owner's go-ahead.
 | App privacy        | Data not collected                                                 |
 | Encryption         | None (`usesNonExemptEncryption` is false)                          |
 | Age rating         | 4+ (answer "none" to every question)                               |
-| Copyright          | 2026 TacticLab                                                     |
+| Copyright          | 2026 SIXOUT Apps                                                   |
 | Content rights     | Puzzles from the Lichess open database, CC0                        |
 
 **Keywords** (100 characters at most)
@@ -51,7 +51,7 @@ The app needs no account and works fully offline. Choose any starting level to b
 
 **Screenshots**
 
-6.9-inch iPhone (1320 x 2868), taken on 2026-12-19 from the gameplay version: Train, a puzzle, a rated game, game review, Progress. They show the Play tab, so they fit only a build that has it. The files are not in the repository.
+Taken on a 6.9-inch iPhone (1320 x 2868) on 2026-12-19 and uploaded scaled to the required 6.3-inch size (1206 x 2622), from the gameplay version: Train, a puzzle, a rated game, game review, Progress. They show the Play tab, so they fit only a build that has it. The files are not in the repository.
 
 ## Changes for the version with gameplay
 
