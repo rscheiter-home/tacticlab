@@ -1,9 +1,11 @@
 # TacticLab
 
-An offline chess tactics trainer for iPhone (Android later), built with Expo and React Native. It ships with 50,000 curated puzzles from the [Lichess open puzzle database](https://database.lichess.org/#puzzles) (CC0) and keeps all progress on the device. No accounts, no network, no analytics.
+An offline chess trainer for iPhone and Android: tactics puzzles, games against the computer and game review. Built with Expo and React Native. It ships with 50,000 curated puzzles from the [Lichess open puzzle database](https://database.lichess.org/#puzzles) (CC0) and keeps all progress on the device. No accounts, no network, no analytics.
 
 - Adaptive training that follows an internal puzzle rating
 - Theme training (forks, pins, skewers, mates in 1/2/3+, endgames and more), custom sessions, bookmarks
+- Play the computer from 600 to 3000: rated, friendly or assisted, with or without a clock, and a separate gameplay rating
+- Full game review on the device: graph, mistakes with retry, free exploration, openings, PGN import and export
 - Offline analysis with Stockfish: why a move was wrong, what the opponent's best reply was, and free exploration of any line
 - Mistake review on a spaced repetition schedule
 - Daily workout (5/10/15 minutes) and Puzzle Rush (3 minutes, 3 strikes)

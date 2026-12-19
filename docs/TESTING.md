@@ -27,11 +27,89 @@ npm run test:pipeline  # Python pipeline tests (uv creates pipeline/.venv on fir
 | `src/__tests__/engine.test.ts`           | 15    | Engine service against a scripted engine: handshake, job queue, stale output, cancellation, preemption, watchdog, restart, suspend and resume.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `src/__tests__/analysisDomain.test.ts`   | 20    | Scores, move tree, material counting, comparison verdicts, explanations and their evidence.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `test/integration/analysis.test.ts`      | 17    | The shipped Stockfish build running in Node: forced mates, promotion, castling, en passant, comparison, cache, isolation from training data, schema 1 upgrade, engine page without external references.                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `src/__tests__/gameDomain.test.ts`       | 42    | Game rules and endings, clocks, draw offers, strength mapping, gameplay rating, move classes, accuracy, review tree, PGN, openings, statistics and filters.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `src/__tests__/gameController.test.ts`   | 11    | One running game with a scripted opponent: turns, late answers, takebacks, pause and resume, time, draws, failed saves.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| `test/integration/games.test.ts`         | 17    | Real SQLite and the shipped engine: upgrade from schema 2, rating stored once, backup with games, PGN, bounded analysis, strength switching, cancellation, a game against the bot, interrupted and resumed full analysis.                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `pipeline/tests/test_core.py`            | 9     | CSV parsing with and without header, validation, filters, deterministic seeded keys, bottom-k, water-filling allocation, deterministic selection, end-to-end database build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 ## Latest results
 
-Analysis feature, 2026-12-18: TypeScript, ESLint and Prettier clean, **Jest 9 suites, 128 tests passed**. The pipeline did not change and its tests were not rerun.
+### Gameplay feature, 2026-12-19
+
+`npm run check`: TypeScript, ESLint and Prettier clean, **Jest 12 suites, 198 tests passed** in 32 s. Before the feature it was 9 suites and 128 tests; all of those still pass. The pipeline did not change and its tests were not rerun.
+
+#### Size
+
+| Measured                             | Before (main) | After         | Difference |
+| ------------------------------------ | ------------- | ------------- | ---------- |
+| iOS device archive, uncompressed app | 57,592 KB     | 58,292 KB     | +700 KB    |
+| Android APK, signed, all four ABIs   | 115,207,963 B | 115,880,607 B | +672,644 B |
+| JavaScript bundle (part of both)     | 4,370,386 B   | 5,085,369 B   | +714,983 B |
+
+The iOS "after" archive is unsigned and the "before" one is signed, which accounts for a few tens of KB.
+
+#### Engine performance (iPhone 17 Pro simulator, Release build)
+
+| Measurement                                     | Result                         |
+| ----------------------------------------------- | ------------------------------ |
+| Full analysis of a 17-move game (34 positions)  | 21.7 s from opening the review |
+| Full analysis of a 4-move game (9 positions)    | about 11 s                     |
+| Scan depth at 300 ms per position, 17-move game | 15 at least, median 20         |
+| Detailed comparisons needed in the 17-move game | 4 of 33 moves                  |
+
+One run each. Not measured on a physical phone: expect similar depth on a recent iPhone (see the analysis measurements below) and less on older or Android devices.
+
+#### Opponent strength
+
+`scripts/calibrate_bot.mjs`, 120 games per pairing, with the shipped engine. These are differences between this app's own levels, not ratings against people.
+
+| Pairing with the engine at 1320 | Measured | Label says |
+| ------------------------------- | -------- | ---------- |
+| 600                             | −512     | −720       |
+| 800                             | −470     | −520       |
+| 1000                            | −274     | −320       |
+| 1200                            | −101     | −120       |
+| 1320, approximated              | +3       | 0          |
+
+| Neighbours     | Measured | Label says |
+| -------------- | -------- | ---------- |
+| 800 over 600   | 158      | 200        |
+| 1000 over 800  | 223      | 200        |
+| 1200 over 1000 | 137      | 200        |
+| 1320 over 1200 | 86       | 120        |
+| 1500 over 1320 | 199      | 180        |
+| 1700 over 1500 | 211      | 200        |
+
+With 120 games a difference has an uncertainty of roughly 60 to 100 points, more for lopsided pairings. Levels above 1700 were not measured.
+
+#### On the iOS simulator (Release build)
+
+Verified by hand on a copy of a real progress database:
+
+- Upgrade to schema 3: 124 attempts and the puzzle rating unchanged.
+- Setup: modes, presets, color, time, match-up label, win, draw and loss preview; last settings remembered.
+- Rated game as White and as Black, by tap and drag; computer replies; captured pieces; app killed and resumed mid-game; resignation; rematch.
+- Takeback in a rated game: the confirmation, both answers, one pair of moves removed, permanently unrated, rating unchanged at the end.
+- Promotion picker and win by checkmate in a rated game (position placed in the simulator's database): +20, stored once.
+- Assisted game with 5 + 3: clock with increment, evaluation bar, two-step hint, takeback, exploring and returning. 20 s in the background cost no clock time.
+- Review: progress, graph and jumping by tapping it, accuracy, critical moments, mistakes with explanation and Retry, variations, return to the game, "Compare with the game move", engine lines.
+- PGN import by typing, PGN export to the share sheet; history and the result filter; gameplay statistics; clearing analysis (games, ratings and attempts stayed) and analysing again; dark mode on Progress and the history filter.
+- Puzzles after the change: adaptive puzzle, hints, a drag move, solution, rating change; the gameplay rating did not move.
+- No network: neither the app nor its engine process had an open connection while playing and analysing, and the source contains no network calls.
+
+Found and fixed here: a drag begun during the computer's turn could play a wrong move when the reply landed (also affected the puzzle board; the exact case was repeated and is now ignored); typed PGN was rejected because iOS writes curly quotes; unreadable PGN showed parser jargon; exported files were renamed to `.pgn.txt`; the rating caption ran off the statistics card.
+
+#### Android
+
+The signed release APK builds and its signature verifies. **It was not installed or run**: no Android phone was connected and no emulator image is installed. The shared logic is covered by the tests above; screens, the engine in Android's WebView, the share sheet and the file picker are unverified there.
+
+#### Not tested
+
+A physical iPhone with this feature, airplane mode, drawing by offer or claim and losing on time in the running app (covered by unit tests), deleting a game, choosing a PGN file, importing several games at once, the failed-save and engine-error notices, VoiceOver, large text sizes, sound and haptics.
+
+### Analysis feature, 2026-12-18
+
+TypeScript, ESLint and Prettier clean, **Jest 9 suites, 128 tests passed**.
 
 ### Analysis performance (Release builds, 2026-12-18)
 

@@ -101,3 +101,57 @@ UCI output does not say which position it belongs to. `EngineService` therefore 
 ## D22. Wrong moves are stored with the attempt; engine results are a disposable cache
 
 Wrong moves are the player's data: they are in `attempts`, exported and imported. Engine results are derived data: they live in a bounded table (2,000 rows, least recently used dropped) that is not exported and is cleared by "Reset progress".
+
+## D23. One new tab, and Progress split in two
+
+Play is the only new top-level entry. History, setup, review and import are pushed from it. Gameplay statistics live in the existing Progress tab behind a Puzzles / Gameplay switch, with Puzzles first, so the puzzle screens keep their place and content.
+
+## D24. The puzzle analysis system is reused, not copied
+
+Games use the same `Board`, engine page, `EngineService`, `Analyzer`, comparison, explanations and move tree as puzzle analysis. New code is limited to what puzzles do not have: clocks, game rules beyond a single position, the opponent, and the full-game pass. `EngineSlot` mounts one engine, and only while a game screen has focus, so there are never two.
+
+## D25. Opponent strength: Stockfish's limit from 1320, an approximation below
+
+Stockfish's `UCI_Elo` starts at 1320. From there up to 3000 the app uses `UCI_LimitStrength` with `UCI_Elo`. Below 1320 it scores the moves with a depth 1 search at full strength and picks one at random, strongly preferring better scores (softmax; the temperature falls as the strength rises). Alternatives rejected: random legal moves (absurd blunders, nothing to learn from), and depth limits alone (depth 1 is already stronger than 600 and there is nothing below it).
+
+The temperatures were set by engine matches (`scripts/calibrate_bot.mjs`, results in TESTING.md). The order of the levels and roughly even steps were confirmed. The gap to the engine's own 1320 is smaller than the label at the bottom: 600 behaves more like 800. The labels are this app's scale, and the UI never equates them with Lichess, Chess.com or FIDE.
+
+Review, hints and draw decisions always run at full strength. The service sets the strength options with each search, so a limited search can never leak into analysis.
+
+## D26. Gameplay rating: plain Elo, whole numbers, stored exactly once
+
+K is 40 for the first ten rated games (shown as provisional) and 20 afterwards; the floor is 100. It is simple enough to show the exact win, draw and loss change before a game. Glicko-2 was considered: its rating deviation would be better founded, but against opponents whose strengths are themselves estimates the extra precision would not be real.
+
+It shares nothing with the puzzle rating: separate code, keys and tables. `game_ratings` has a unique `game_id` and is written in the same transaction that finishes the game, so closing the app at any moment cannot rate a game twice or lose the change.
+
+## D27. A rated game stays rated only without help
+
+Taking a move back, a hint, the evaluation bar or exploring the position asks first and then makes the game unrated for good. The flag can only go from rated to unrated, and the original mode is kept so the history can say "unrated". Only one rated game can be unfinished, enforced by a unique index.
+
+Leaving is always allowed: the clock stops, also in the background. This is a training tool against a computer, so a pause harms nobody, and losing on time because of a phone call would be worse than the small loophole.
+
+## D28. Draws: what is automatic, what is claimed, what is offered
+
+Automatic: stalemate, insufficient material, fivefold repetition, 75 moves. Claimable by the player: threefold repetition, 50 moves. The computer never claims.
+
+Draw offers follow a fixed policy: possible on your turn from move 21 (40 half-moves), and again after 10 more half-moves. The computer accepts exactly when a depth 12 full-strength search says it is at most 0.20 pawns better. The same position always gets the same answer; there is no randomness and no mood. The app shows when an offer is possible.
+
+When time runs out, the game is drawn if the other side could not mate by any sequence of legal moves, judged by material as Lichess does (`canWinOnTime` in `rules.ts`).
+
+## D29. Full-game analysis in two passes
+
+Every position gets the same 300 ms search. Moves that seem to lose at least 4 points of winning chances are then searched again for 1 second together with the best move, at equal depth. Only the second pass is used for mistakes and explanations. This puts the time where it matters: a 17-move game takes about 22 s instead of the 66 s that two seconds per position would need. Results are saved as they arrive, so leaving or closing the app never restarts the work.
+
+Labels use loss of estimated winning chances: inaccuracy from 5 points, mistake from 10, blunder from 20, plus missed wins and missed mates. Accuracy follows the method Lichess documents. Both are called estimates in the app, and short searches can judge a borderline move differently from one run to the next.
+
+## D30. Stored results are bounded
+
+Moves, results and ratings are the player's data: kept, exported and imported. Engine results are derived: the 300 most recently analysed games keep theirs, they are not exported, and Settings > Clear analysis data deletes them. Older games keep a small summary (accuracy and error counts) for the statistics. Clearing removes the summaries too.
+
+## D31. Opening names by position
+
+A list of move orders would miss transpositions, so names are looked up by a hash of the position. The data comes from the CC0 `lichess-org/chess-openings` set (3,865 named positions), is generated by `scripts/build_openings.mjs` (which checks that hashes are unique), and is parsed on first use.
+
+## D32. Personal puzzles from games: designed, not built
+
+See "Puzzles from your own games" in ARCHITECTURE.md. It needs its own validation (one clearly best move) and must not mix with the rated Lichess puzzles, so it is left for a separate step.
