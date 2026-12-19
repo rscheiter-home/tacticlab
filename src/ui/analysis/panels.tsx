@@ -322,7 +322,7 @@ export function ComparePanel({
             : f.preliminary
               ? `Preliminary, depth ${f.depth}`
               : `Depth ${f.depth}`}
-          {'. Both moves get the same search. Scores are engine estimates.'}
+          {f.attempt ? '. Both moves get the same search.' : '.'} Scores are engine estimates.
         </T>
         <Button title="Deeper" variant="secondary" compact onPress={onDeeper} disabled={!canDeepen || running} />
       </View>

@@ -295,7 +295,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
         />
       </View>
 
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: space.lg, paddingTop: space.md }}>
+      <ScrollView key={tab} style={{ flex: 1 }} contentContainerStyle={{ padding: space.lg, paddingTop: space.md }}>
         {tab === 'compare' && (
           <View style={{ gap: space.md }}>
             {attempts.length > 1 && (
