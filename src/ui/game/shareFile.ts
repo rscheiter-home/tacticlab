@@ -10,11 +10,8 @@ export async function sharePgn(text: string, name: string): Promise<void> {
     file.create();
     await file.write(text);
     if (!(await Sharing.isAvailableAsync())) throw new Error('Sharing is not available on this device.');
-    await Sharing.shareAsync(file.uri, {
-      mimeType: 'application/x-chess-pgn',
-      dialogTitle: 'Export game',
-      UTI: 'public.plain-text',
-    });
+    // No UTI: naming plain text makes iOS append .txt to the file name.
+    await Sharing.shareAsync(file.uri, { mimeType: 'application/x-chess-pgn', dialogTitle: 'Export game' });
   } catch (e) {
     Alert.alert('Export failed', (e as Error).message);
   }

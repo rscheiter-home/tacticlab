@@ -56,7 +56,9 @@ export function GameplayStats() {
   }
   const inRange = data.ratings.filter((r) => r.completedAt >= since);
   const curve = inRange.length ? [inRange[0]!.before, ...inRange.map((r) => r.after)] : [];
-  const peak = data.ratings.length ? Math.max(...data.ratings.map((r) => r.after)) : data.player.rating;
+  const peak = data.ratings.length
+    ? Math.max(data.ratings[0]!.before, ...data.ratings.map((r) => r.after))
+    : data.player.rating;
   return (
     <View testID="gameplay-stats">
       <Card style={{ marginTop: space.lg }}>
@@ -69,10 +71,10 @@ export function GameplayStats() {
               {data.player.rating}
             </T>
           </View>
-          <T variant="caption" muted>
+          <T variant="caption" muted style={{ flexShrink: 1, textAlign: 'right' }}>
             Highest {peak}
             {data.player.provisional
-              ? ` · provisional, ${data.player.ratedGames} of ${PROVISIONAL_RATED_GAMES} games`
+              ? `\nProvisional: ${data.player.ratedGames} of ${PROVISIONAL_RATED_GAMES} games`
               : ''}
           </T>
         </View>
@@ -168,9 +170,9 @@ function Wdl({ r }: { r: Record3 }) {
   const { colors: c } = useApp();
   if (!r.games) return null;
   const parts = [
-    { n: r.win, color: c.success, label: 'wins' },
-    { n: r.draw, color: c.textMuted, label: 'draws' },
-    { n: r.loss, color: c.danger, label: 'losses' },
+    { n: r.win, color: c.success, label: r.win === 1 ? 'win' : 'wins' },
+    { n: r.draw, color: c.textMuted, label: r.draw === 1 ? 'draw' : 'draws' },
+    { n: r.loss, color: c.danger, label: r.loss === 1 ? 'loss' : 'losses' },
   ];
   return (
     <View style={{ marginTop: space.md }}>
