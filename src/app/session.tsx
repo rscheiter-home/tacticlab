@@ -1,5 +1,5 @@
 import * as Linking from 'expo-linking';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -72,6 +72,9 @@ export default function SessionScreen() {
   const startedAt = useRef(0);
   const recorded = useRef(false);
   const touched = useRef(false);
+  /** Time spent in analysis during this puzzle; it is not solving time. */
+  const pausedMs = useRef(0);
+  const pausedAt = useRef<number | null>(null);
 
   // Each load gets a generation number; a slower, older load never overwrites a newer one.
   const loadGen = useRef(0);
@@ -95,6 +98,7 @@ export default function SessionScreen() {
     setResult(null);
     recorded.current = false;
     touched.current = false;
+    pausedMs.current = 0;
     try {
       const next = await trainer.nextPuzzle(config, seen.current);
       if (gen !== loadGen.current) return;
@@ -137,6 +141,7 @@ export default function SessionScreen() {
         s,
         startedAt.current,
         config.mode === 'workout' ? config.day : undefined,
+        pausedMs.current,
       );
       setResult(r);
       if (config.mode === 'workout') setCount((x) => ({ ...x, done: Math.min(x.total, x.done + 1) }));
@@ -161,6 +166,24 @@ export default function SessionScreen() {
       });
     },
   });
+
+  useFocusEffect(
+    useCallback(() => {
+      if (pausedAt.current !== null) pausedMs.current += Date.now() - pausedAt.current;
+      pausedAt.current = null;
+    }, []),
+  );
+
+  const analyze = () => {
+    if (!puzzle || pausedAt.current !== null) return;
+    if (autoNextTimer.current) clearTimeout(autoNextTimer.current);
+    autoNextTimer.current = null;
+    pausedAt.current = Date.now();
+    router.push({
+      pathname: '/analysis',
+      params: { puzzleId: puzzle.id, wrong: JSON.stringify(ctl.state?.wrongMoves ?? []) },
+    });
+  };
 
   const onMove = (uci: string) => {
     touched.current = true;
@@ -334,7 +357,7 @@ export default function SessionScreen() {
           )}
         </View>
 
-        <View style={{ paddingHorizontal: space.lg, marginTop: space.md, minHeight: 96 }}>
+        <View style={{ paddingHorizontal: space.lg, marginTop: space.md, minHeight: 152 }}>
           <View style={[styles.statusCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={{ flex: 1 }}>
               <T variant="heading" color={status.tone} testID="status-title">
@@ -356,6 +379,16 @@ export default function SessionScreen() {
               </View>
             )}
           </View>
+          {(finished || (s?.wrongMoves.length ?? 0) > 0) && (
+            <Button
+              title={(s?.wrongMoves.length ?? 0) > 0 ? 'Analyze my move' : 'Analyze puzzle'}
+              variant="secondary"
+              compact
+              onPress={analyze}
+              style={{ marginTop: space.sm }}
+              testID="analyze"
+            />
+          )}
         </View>
       </View>
 

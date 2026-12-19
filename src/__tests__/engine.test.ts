@@ -58,7 +58,7 @@ class FakeTransport implements EngineTransport {
     this.sent.push(...cmds);
     if (this.silent) return;
     for (const c of cmds) {
-      if (c === 'uci') (this.h.onLine('id name Fake 1'), this.h.onLine('uciok'));
+      if (c === 'uci') ['id name Fake 1', 'uciok'].forEach((l) => this.h.onLine(l));
       if (c === 'isready') this.h.onLine('readyok');
     }
   }
@@ -154,7 +154,7 @@ describe('EngineService', () => {
 
   it('a queued search that is cancelled never reaches the engine; urgent ones go first', async () => {
     await e.init();
-    const a = e.search(A);
+    const a = e.search(A, { urgent: true });
     const b = e.search(B);
     b.result.catch(() => undefined);
     const c = e.search({ fen: 'C' });
@@ -166,6 +166,21 @@ describe('EngineService', () => {
       await tick();
     }
     expect(t.searches()).toEqual(['position fen A', 'position fen D', 'position fen C']);
+  });
+
+  it('lets an urgent search interrupt a background one, which then runs again', async () => {
+    await e.init();
+    const a = e.search(A);
+    const b = e.search(B, { urgent: true });
+    expect(t.sent[t.sent.length - 1]).toBe('stop');
+    t.h.onLine('bestmove a2a3');
+    await tick();
+    t.h.onLine('bestmove b2b3');
+    await expect(b.result).resolves.toMatchObject({ bestMove: 'b2b3' });
+    await tick();
+    t.h.onLine('bestmove c2c3');
+    await expect(a.result).resolves.toMatchObject({ bestMove: 'c2c3' });
+    expect(t.searches()).toEqual(['position fen A', 'position fen B', 'position fen A']);
   });
 
   it('suspends and resumes', async () => {

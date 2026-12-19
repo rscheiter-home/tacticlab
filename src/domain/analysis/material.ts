@@ -18,7 +18,7 @@ export interface MaterialChange {
   /** Pieces of the player that were captured, and the player's captures, most valuable first. */
   lost: PieceSymbol[];
   won: PieceSymbol[];
-  /** Half-moves counted. */
+  /** Half-moves up to and including the last capture or promotion counted. */
   plies: number;
   /** False when the line ends in the middle of an exchange, so `net` is not conclusive. */
   settled: boolean;
@@ -42,29 +42,23 @@ export function materialChange(fen: string, ucis: string[], player: Color, maxPl
   const sign = player === 'w' ? 1 : -1;
   const lost: PieceSymbol[] = [];
   const won: PieceSymbol[] = [];
-  let quiet: MaterialChange = { net: 0, lost: [], won: [], plies: 0, settled: ucis.length === 0 };
-  const snap = (plies: number, settled: boolean): MaterialChange => {
-    const order = (a: PieceSymbol, b: PieceSymbol) => PIECE_VALUE[b] - PIECE_VALUE[a];
-    return {
-      net: sign * (materialBalance(chess) - start),
-      lost: [...lost].sort(order),
-      won: [...won].sort(order),
-      plies,
-      settled,
-    };
-  };
-  let played = 0;
-  for (const uci of ucis) {
-    if (played >= maxPlies) break;
-    const before = played > 0 ? snap(played, true) : null;
+  const order = (a: PieceSymbol, b: PieceSymbol) => PIECE_VALUE[b] - PIECE_VALUE[a];
+  let lastNoisy = 0;
+  const snap = (settled: boolean): MaterialChange => ({
+    net: sign * (materialBalance(chess) - start),
+    lost: [...lost].sort(order),
+    won: [...won].sort(order),
+    plies: lastNoisy,
+    settled,
+  });
+  let quiet: MaterialChange | null = null;
+  for (const [i, uci] of ucis.slice(0, maxPlies).entries()) {
     const m = applyUci(chess, uci);
     if (!m) break;
-    const noisy = !!m.captured || !!m.promotion;
-    if (!noisy && before) quiet = before; // the exchange before this move was over
     if (m.captured) (m.color === player ? won : lost).push(m.captured);
-    played++;
-    if (!noisy) quiet = snap(played, true);
-    if (chess.isCheckmate()) return snap(played, true);
+    if (m.captured || m.promotion) lastNoisy = i + 1;
+    else quiet = snap(true); // the exchange before this move is over
+    if (chess.isCheckmate()) return snap(true);
   }
-  return quiet.plies > 0 ? quiet : snap(played, false);
+  return quiet ?? snap(ucis.length === 0);
 }

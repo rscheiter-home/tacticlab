@@ -1,15 +1,19 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 
+import { AnalysisCacheRepo } from '../data/analysisCacheRepo';
 import { ProgressRepo } from '../data/progressRepo';
 import { PuzzleRepo } from '../data/puzzleRepo';
 import { openDatabases } from '../data/expoDb';
 import { DEFAULT_SETTINGS, type Settings } from '../domain/settings';
+import { ANALYSIS } from '../engine/engineInfo';
 import { Trainer, type PlayerState } from '../services/trainer';
 import { DARK, LIGHT, type Palette } from '../ui/theme';
 
 interface AppContextValue {
   trainer: Trainer;
+  /** Engine results only; separate from training data. */
+  analysisCache: AnalysisCacheRepo;
   settings: Settings;
   updateSettings: (patch: Partial<Settings>) => void;
   player: PlayerState;
@@ -35,6 +39,7 @@ export function AppProvider({
   renderBoot?: (s: BootState, isDark: boolean) => ReactNode;
 }) {
   const [trainer, setTrainer] = useState<Trainer | null>(null);
+  const [analysisCache, setAnalysisCache] = useState<AnalysisCacheRepo | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [player, setPlayer] = useState<PlayerState>({ rating: 1200, games: 0, onboarded: true });
   const [dataVersion, setDataVersion] = useState(0);
@@ -51,6 +56,7 @@ export function AppProvider({
         if (cancelled) return;
         setSettings(s);
         setPlayer(p);
+        setAnalysisCache(new AnalysisCacheRepo(sql, ANALYSIS.cacheRows));
         setTrainer(t);
         setBoot({ status: 'ready' });
       } catch (e) {
@@ -87,10 +93,21 @@ export function AppProvider({
 
   const value = useMemo(
     () =>
-      trainer
-        ? { trainer, settings, updateSettings, player, refreshPlayer, dataVersion, bumpData, colors, isDark }
+      trainer && analysisCache
+        ? {
+            trainer,
+            analysisCache,
+            settings,
+            updateSettings,
+            player,
+            refreshPlayer,
+            dataVersion,
+            bumpData,
+            colors,
+            isDark,
+          }
         : null,
-    [trainer, settings, updateSettings, player, refreshPlayer, dataVersion, bumpData, colors, isDark],
+    [trainer, analysisCache, settings, updateSettings, player, refreshPlayer, dataVersion, bumpData, colors, isDark],
   );
 
   if (boot.status !== 'ready' || !value) return renderBoot ? renderBoot(boot, isDark) : null;

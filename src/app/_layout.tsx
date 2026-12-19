@@ -41,6 +41,7 @@ function Navigator() {
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="analysis" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="rush" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="custom" options={{ presentation: 'modal' }} />

@@ -70,6 +70,8 @@ interface Job {
   startedAt: number;
   lines: Map<number, InfoLine>;
   stopSent: boolean;
+  /** Stopped to let an urgent search run; goes back in the queue instead of finishing. */
+  preempted: boolean;
 }
 
 export type EngineStatus = 'idle' | 'starting' | 'ready' | 'failed' | 'disposed';
@@ -148,9 +150,9 @@ export class EngineService {
   }
 
   /**
-   * Queues a search. Urgent searches (the position on the board) go ahead of
-   * queued background ones but never interrupt a running search: callers
-   * cancel their own handles.
+   * Queues a search. An urgent search (the position on the board) goes ahead
+   * of background ones. If a background search is running, it is stopped and
+   * requeued; the engine's hash table keeps most of its work.
    */
   search(req: SearchRequest, opts: { onUpdate?: (r: SearchResult) => void; urgent?: boolean } = {}): SearchHandle {
     let job!: Job;
@@ -165,6 +167,7 @@ export class EngineService {
         startedAt: 0,
         lines: new Map(),
         stopSent: false,
+        preempted: false,
       };
     });
     if (this.status === 'disposed') {
@@ -173,8 +176,13 @@ export class EngineService {
       const firstNormal = this.queue.findIndex((j) => !j.urgent);
       if (job.urgent && firstNormal >= 0) this.queue.splice(firstNormal, 0, job);
       else this.queue.push(job);
-      if (this.status === 'ready') this.pump();
-      else this.init().catch(() => undefined); // a failure rejects the queued jobs
+      if (this.status === 'ready') {
+        if (job.urgent && this.current && !this.current.urgent && !this.current.settled && !this.suspended) {
+          this.current.preempted = true;
+          this.stopCurrent();
+        }
+        this.pump();
+      } else this.init().catch(() => undefined); // a failure rejects the queued jobs
     }
     return { result, cancel: () => this.cancel(job) };
   }
@@ -312,11 +320,17 @@ export class EngineService {
       this.watchdog = null;
       this.current = null;
       const result = this.snapshot(job, m.move);
+      if (job.preempted && !job.settled) {
+        job.preempted = false;
+        job.stopSent = false;
+        job.lines.clear();
+        const at = this.queue.findIndex((j) => !j.urgent);
+        this.queue.splice(at < 0 ? this.queue.length : at, 0, job);
+      } else this.settle(job, result);
       this.exchange(['isready'], 'readyok').then(
         () => this.pump(),
         () => undefined,
       );
-      this.settle(job, result);
     }
   }
 }
