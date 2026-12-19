@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
+import { router } from 'expo-router';
 import * as Linking from 'expo-linking';
 import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
@@ -281,6 +282,13 @@ export default function SettingsScreen() {
           title="Puzzle source: Lichess open database"
           subtitle="database.lichess.org"
           onPress={() => void Linking.openURL('https://database.lichess.org/#puzzles')}
+        />
+        <Divider />
+        <Row
+          title="Analysis engine: Stockfish 19"
+          subtitle="GPL-3.0. License and source code"
+          onPress={() => router.push('/engine-license')}
+          testID="engine-license"
         />
         <Divider />
         <Row

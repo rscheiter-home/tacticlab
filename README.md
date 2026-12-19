@@ -4,6 +4,7 @@ An offline chess tactics trainer for iPhone (Android later), built with Expo and
 
 - Adaptive training that follows an internal puzzle rating
 - Theme training (forks, pins, skewers, mates in 1/2/3+, endgames and more), custom sessions, bookmarks
+- Offline analysis with Stockfish: why a move was wrong, what the opponent's best reply was, and free exploration of any line
 - Mistake review on a spaced repetition schedule
 - Daily workout (5/10/15 minutes) and Puzzle Rush (3 minutes, 3 strikes)
 - Progress: rating history, accuracy by theme, streaks, daily activity, weaknesses
@@ -42,7 +43,7 @@ This opens the app in **Expo Go** on the simulator (Expo Go is installed on the 
 
 ## Installing on a physical iPhone
 
-There are three routes. None of them has been carried out yet for this project (see [docs/PROGRESS.md](docs/PROGRESS.md)).
+There are three routes. Routes 1 and 2 are for your own phone; route 3 hands the app to other people, so read the note on Stockfish in [docs/LICENSES.md](docs/LICENSES.md#stockfish-gpl-30) first.
 
 **1. Expo Go (free, quickest, development only).** Install Expo Go from the App Store, make sure its SDK matches this project (Expo SDK 58), put the phone on the same Wi-Fi as the Mac, run `npx expo start` and scan the QR code with the Camera app. The app runs from your Mac's dev server, so the Mac has to be running.
 
@@ -85,7 +86,9 @@ src/app/          Expo Router screens (tabs: Train, Explore, Review, Progress, S
 src/domain/       Pure TypeScript: puzzle parsing, solving state machine, rating, spaced repetition, themes, stats, training rules
 src/data/         SQLite access: migrations, puzzle and progress repositories, expo-sqlite wrapper
 src/services/     Trainer: the application service the screens talk to
+src/engine/       Stockfish: UCI protocol, engine service, analyzer (no React)
 src/ui/           Board, puzzle controller hook, components, charts, theme, sound and haptics
+vendor/stockfish/ Unmodified Stockfish build (GPL-3.0) and where its source is
 pipeline/         Python dataset pipeline and its tests
 assets/db/        Bundled puzzle database and build report
 test/             Integration tests (node:sqlite), fixture database
@@ -103,7 +106,7 @@ docs/             Product, architecture, decisions, progress, testing, licenses
 
 ## License
 
-The project's own license has not been chosen yet. Third-party licenses are listed in [docs/LICENSES.md](docs/LICENSES.md). TacticLab is not affiliated with Lichess.
+The project's own license has not been chosen yet. The app bundles Stockfish, which is GPL-3.0: that affects how builds may be shared. Third-party licenses are listed in [docs/LICENSES.md](docs/LICENSES.md). TacticLab is not affiliated with Lichess.
 
 ## Uploading a TestFlight build
 

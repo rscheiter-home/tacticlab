@@ -61,18 +61,20 @@ meta(key PRIMARY KEY, value)   -- dataset version, source checksum, seed, filter
 
 Theme filters use `puzzle_themes`, keyed by `(theme, rating)`. Composite categories (for example "mate in three or more") expand to several tags. On the production database, selection averages well under 5 ms in the integration tests.
 
-### Progress database schema (version 1)
+### Progress database schema (version 2)
 
 ```sql
 kv(key PRIMARY KEY, value)                        -- settings (JSON), player.rating, player.games, player.onboarded
 attempts(id, puzzle_id, mode, started_at, duration_ms, outcome, hints, revealed, rated,
-         puzzle_rating, rating_before, rating_after, local_day)
+         puzzle_rating, rating_before, rating_after, local_day,
+         wrong_moves JSON)                        -- v2: [{ply, uci}], null before v2
 attempt_themes(attempt_id -> attempts.id ON DELETE CASCADE, theme)   -- for per-theme stats
 review_items(puzzle_id PRIMARY KEY, due_at, interval_days, ease, reps, lapses, graduated, created_at, updated_at)
 bookmarks(puzzle_id PRIMARY KEY, created_at)
 personal_bests(mode PRIMARY KEY, score, achieved_at)
 rush_runs(id, started_at, score, strikes)
 workouts(day PRIMARY KEY, minutes, puzzle_ids JSON, completed_ids JSON, created_at)
+analysis_cache(key PRIMARY KEY, entry JSON, used_at)   -- v2: engine results, bounded, not exported
 ```
 
 `local_day` is the device-local calendar day (`YYYY-MM-DD`) at the time of the attempt, so streaks and daily activity follow the user's own days.
@@ -86,6 +88,34 @@ workouts(day PRIMARY KEY, minutes, puzzle_ids JSON, completed_ids JSON, created_
 - `playOpponent`, `requestHint` (two levels), `revealSolution`, `replayFens`, `outcome` (`solved`, `solvedWithHelp`, `failed`)
 
 `src/ui/usePuzzleController.ts` wraps it for React: it animates the setup move, schedules the opponent's reply, flashes and takes back wrong moves, animates a reveal, and plays sounds and haptics. All timers are cleared when the puzzle changes.
+
+## Analysis mode
+
+```
+ analysis screen (src/app/analysis.tsx) + panels, EvalBar (src/ui/analysis)
+        |  useEngine, useLiveAnalysis, useComparison      (lifetime, debounce, stale checks)
+        v
+ Analyzer (src/engine/Analyzer.ts)     White-relative scores, SAN lines, cache, attempt vs solution
+        |                       \
+        v                        v
+ EngineService                 AnalysisCacheRepo (src/data)
+ (src/engine: UCI, job queue)
+        |  EngineTransport: start, send, dispose
+        v
+ app: EngineHost (hidden WebView > Web Worker > Stockfish WASM)      tests: child process, same files
+
+ Pure domain (src/domain/analysis): score, position, moveTree, puzzleTree, material, compare, explain
+```
+
+- **Engine files.** `vendor/stockfish/` holds the unmodified npm build and its provenance. `node scripts/build_engine_html.mjs` embeds it in `assets/engine/engine.html`, one page with no external references and a content security policy that blocks all network access. The page starts the worker from blob URLs and passes UCI lines through in batches.
+- **EngineService** owns one engine: handshake, version, hash size, job queue, cancellation, suspend and resume, a watchdog for hung searches, and restart after a crash. A search takes a FEN plus moves, MultiPV, `searchmoves`, and a time and/or depth limit. Urgent searches (the board position) interrupt background ones (the comparison), which are then run again.
+- **Scores** are converted once, in `Analyzer`, from side-to-move to White's point of view. The evaluation bar and engine lines show White's view; the comparison shows the player's. Mates are a separate kind and never turned into centipawns for display.
+- **Move tree** (`moveTree.ts`): immutable, branches on a different move, never deletes. It is seeded with the solution as the main line and each recorded wrong move as a variation.
+- **Cache key:** engine build, MultiPV, `searchmoves`, the position after the last capture or pawn move, and the moves since then (older history cannot matter for repetition). A result from a longer search also answers a shorter one.
+- **Isolation:** the screen reads puzzles and recorded wrong moves and writes only to `analysis_cache`. Time spent in analysis is subtracted from the solving time of an unfinished puzzle.
+- **Tuning:** all limits are in `src/engine/engineInfo.ts`.
+
+Lifecycle: the engine starts when the screen opens and is destroyed when it closes. Going to the background cancels all searches; returning issues them again.
 
 ## Board
 
@@ -130,7 +160,7 @@ A UTF-8 JSON file, written by `buildExport` and read by `parseExport` in `src/do
   "format": "tacticlab-progress",
   "version": 1,
   "exportedAt": "2026-12-17T10:00:00.000Z",
-  "app": { "name": "TacticLab", "version": "1.0.0", "schemaVersion": 1 },
+  "app": { "name": "TacticLab", "version": "1.0.0", "schemaVersion": 2 },
   "puzzleDataset": "lichess-5ca83388-tacticlab-v1-50000",
   "tables": {
     "kv": [
@@ -148,12 +178,12 @@ A UTF-8 JSON file, written by `buildExport` and read by `parseExport` in `src/do
 }
 ```
 
-- `tables` holds every progress table, one object per row, with the column names of the schema above.
+- `tables` holds every progress table except `analysis_cache`, one object per row, with the column names of the schema above.
 - `format` must be `tacticlab-progress`. `version` is the file format version (currently 1). `app.schemaVersion` is the progress database schema version that produced it.
-- Import rejects files with the wrong format, a newer format or schema version, missing required tables (`kv`, `attempts`, `review_items`, `bookmarks`) or malformed rows, and explains why. A valid import replaces all progress in one transaction.
+- Import rejects files with the wrong format, a newer format or schema version, missing required tables (`kv`, `attempts`, `review_items`, `bookmarks`) or malformed rows, and explains why. A valid import replaces all progress in one transaction. Files from schema version 1 import normally; their attempts simply have no recorded wrong moves.
 
 ## Configuration and permissions
 
 - `app.json`: bundle id and Android package `io.tacticlab.app`, automatic light/dark, `usesNonExemptEncryption: false`, microphone permission disabled for `expo-audio`, Android `RECORD_AUDIO` blocked.
-- `metro.config.js` adds `.db` as an asset extension so the puzzle database is bundled.
+- `metro.config.js` adds `.db`, `.html` and `.txt` as asset extensions for the puzzle database, the engine page and the engine license.
 - No network access is used at runtime. The only links out are "Open on Lichess" and the dataset credit, which open the browser.

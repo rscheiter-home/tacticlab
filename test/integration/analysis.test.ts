@@ -49,7 +49,7 @@ describe('real engine', () => {
   });
 
   it('handles promotion, castling and en passant', async () => {
-    expect((await best('8/P6k/8/8/8/8/8/K7 w - - 0 1')).moves[0]!.san).toMatch(/^a8=[QR]/);
+    expect((await best('7k/P5pp/8/8/8/8/8/K7 w - - 0 1')).moves[0]!.san).toMatch(/^a8=[QR]#$/);
     const castle = await best('r3k2r/pppq1ppp/8/8/8/8/PPPQ1PPP/R3K2R w KQkq - 0 1', { searchMoves: ['e1g1'] });
     expect(castle.moves[0]!.san).toBe('O-O');
     const ep = await best('rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3', { searchMoves: ['e5f6'] });

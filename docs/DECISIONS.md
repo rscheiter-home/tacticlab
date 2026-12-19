@@ -18,9 +18,9 @@ The available React Native chess board packages are either unmaintained, tied to
 
 chess.js (BSD-2) is small, well tested and handles legality, castling, en passant, promotion and mate detection. python-chess is GPL-3.0; it is used only by the offline build script and is never distributed with the app, so the app is not affected by its license.
 
-## D5. No engine: accept the Lichess move or any checkmate
+## D5. Solving does not use an engine: accept the Lichess move or any checkmate
 
-Shipping Stockfish would add size, a native or WASM dependency and battery cost for little gain, because Lichess puzzles are generated so that the solution is the only clearly winning move. The app accepts the expected move or any mate, like Lichess. Cost: rare strong alternatives that are not mate are marked wrong. Documented to users in PRODUCT.md.
+An engine in the solving loop would add delay and battery cost for little gain, because Lichess puzzles are generated so that the solution is the only clearly winning move. The app accepts the expected move or any mate, like Lichess. Cost: rare strong alternatives that are not mate are marked wrong. Documented to users in PRODUCT.md. Analysis mode (D18) now shows when an alternative was as good, but it never changes the result.
 
 ## D6. A failed first try counts as a failure even if the player keeps trying
 
@@ -69,3 +69,35 @@ Sounds are synthesized by `scripts/make_sounds.py`, so there is no licensing que
 ## D17. Lint with eslint-config-expo, including React Compiler rules
 
 The React Compiler rules found real problems (reading refs during render to decide whether the Rush board was movable). Remaining suppressions are deliberate and commented: the puzzle controller's reset effect (it owns external timers), fetch-on-mount in the session screen, and four tab screens that list `dataVersion` as a dependency only to refetch when progress changes.
+
+## D18. Analysis runs Stockfish 19 (lite, single-threaded WASM) in a hidden WebView
+
+Options considered:
+
+| Option                                                | Result                                                                                                                                                                                                              |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `stockfish` npm 19.0.2, lite single-threaded, WebView | **Chosen.** 1.9 MB, full speed WASM in WebKit, works in Expo Go, no native code of ours. Proven on the simulator before anything was built on it.                                                                   |
+| Same package, full network                            | 99 MB. Much stronger, but far beyond what puzzle analysis needs.                                                                                                                                                    |
+| Multi-threaded WASM                                   | Needs `SharedArrayBuffer` and cross-origin isolation headers, which a page loaded from a local string cannot have.                                                                                                  |
+| WASM inside Hermes                                    | Hermes has no WebAssembly support.                                                                                                                                                                                  |
+| Native module (Objective-C++ / JNI around Stockfish)  | Fastest and could use several threads, but needs our own native code on two platforms, ends Expo Go development, and links GPL code directly into the app binary. The measured WASM speed makes it unnecessary now. |
+
+The engine runs in a Web Worker in WebKit's own process, so a search never blocks the app's JavaScript or UI thread. `EngineTransport` is the only thing that knows about the WebView; a native engine could replace it without touching anything else. Cost: the engine can be stopped by the system (handled by restarting), and its memory is outside the app process.
+
+## D19. Both candidate moves are searched together
+
+The attempt and the solution are compared with one `go searchmoves <attempt> <solution>` search with a line for each. The attempt is therefore always evaluated explicitly, and both scores come from the same depth and the same time, which two separate searches cannot guarantee. If the unrestricted search prefers a third move, the comparison is repeated with that move included.
+
+Differences are judged by estimated winning chances (the curve Lichess publishes), not raw centipawns: half a pawn matters in an equal position and not when a rook up. Under 5 points is "as good as the solution".
+
+## D20. Explanations are rules over verified lines, not generated text
+
+Every sentence comes from an engine score, a captured piece or a chess.js fact, and quotes the line it rests on. Material is counted only up to a quiet point of the line, so a capture whose recapture is not shown is never reported as a win. If no rule applies, the app shows the continuation and nothing more. `Explainer` in `src/domain/analysis/explain.ts` is the extension point for an optional tutor; none is included and nothing calls a network service.
+
+## D21. One engine job at a time, with a barrier
+
+UCI output does not say which position it belongs to. `EngineService` therefore never starts a search until the previous one has sent `bestmove` and then answered `isready`. Late output cannot be attributed to a newer position. The UI adds a second check: results are keyed by position and shown only for the position on the board.
+
+## D22. Wrong moves are stored with the attempt; engine results are a disposable cache
+
+Wrong moves are the player's data: they are in `attempts`, exported and imported. Engine results are derived data: they live in a bounded table (2,000 rows, least recently used dropped) that is not exported and is cleared by "Reset progress".

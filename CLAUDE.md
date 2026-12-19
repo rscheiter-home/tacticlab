@@ -17,6 +17,10 @@ An offline chess tactics trainer: Expo SDK 58, React Native 0.88, Expo Router, s
 - Do not edit `src/data/datasetInfo.ts` or `src/ui/board/pieceSvgs.ts` by hand; they are generated.
 - The raw Lichess dump lives in `data/raw/` and must never be committed.
 - Development runs in Expo Go. Do not add libraries with native code that Expo Go lacks without discussing it: that forces a dev build, which needs CocoaPods or EAS.
+- Analysis mode must never write training data. Only `AnalysisCacheRepo` is written from it.
+- All engine output goes through `EngineService` (one job at a time, `isready` barrier) and all engine moves through `playLine` (chess.js). Do not show raw engine moves or scores.
+- Never edit `assets/engine/engine.html` or `vendor/stockfish/*` by hand. After replacing the vendored engine run `node scripts/build_engine_html.mjs`, and update `SOURCE.md` and `ENGINE_ID`.
+- The app bundles GPL-3.0 code. Do not upload or share a build without the owner's decision on licensing (docs/LICENSES.md).
 - No em dashes in docs or UI text.
 
 ## Before calling a change done
@@ -31,6 +35,8 @@ That runs `tsc`, ESLint, Prettier and Jest. For pipeline changes also run `npm r
 
 - Puzzle FENs are the position before the opponent's setup move (`moves[0]`). `preparePuzzle` applies it; the player solves from the resulting position.
 - `Trainer` takes `now` and `random` for deterministic tests. The integration helper `testDb()` gives an in-memory progress DB with the 400-puzzle fixture attached as `pz`.
+- `test/helpers/nodeEngine.ts` runs the shipped Stockfish build in Node, so engine behaviour can be tested without a phone.
+- Fast Refresh while the analysis screen is open can leave native state behind; restart the app when something looks stuck.
 - Board rendering: `src/ui/board/Board.tsx`; puzzle timing and feedback: `src/ui/usePuzzleController.ts`.
 - Rebuild puzzles: `npm run build:puzzles`. Regenerate icons: `python3 scripts/make_icons.py`. Regenerate sounds: `python3 scripts/make_sounds.py`.
 - Commit messages end with a `Co-Authored-By` line when written by an agent. Do not push without the owner's permission.

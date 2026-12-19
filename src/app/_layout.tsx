@@ -44,6 +44,7 @@ function Navigator() {
         <Stack.Screen name="analysis" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="rush" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="onboarding" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
+        <Stack.Screen name="engine-license" options={{ presentation: 'modal' }} />
         <Stack.Screen name="custom" options={{ presentation: 'modal' }} />
       </Stack>
     </>

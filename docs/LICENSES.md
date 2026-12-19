@@ -1,6 +1,6 @@
 # Licenses and attributions
 
-Reviewed on 2026-12-17.
+Reviewed on 2026-12-17; Stockfish and react-native-webview added on 2026-12-18.
 
 ## Data and assets shipped in the app
 
@@ -30,9 +30,36 @@ All production dependencies resolved by `npm ls --omit=dev` (1,001 installed pac
 | MPL-2.0 (`lightningcss`, build-time CSS tooling)         | 2        |
 | BSD-3-Clause OR GPL-2.0 (`node-forge`, used by Expo CLI) | 1        |
 
-Key libraries in the app itself: React and React Native (MIT), Expo modules (MIT), chess.js (BSD-2-Clause), react-native-svg (MIT), react-native-reanimated (MIT). No copyleft code is bundled: the MPL-2.0 and dual-licensed packages are build tools, and `node-forge` can be used under BSD-3-Clause.
+Key libraries in the app itself: React and React Native (MIT), Expo modules (MIT), chess.js (BSD-2-Clause), react-native-svg (MIT), react-native-reanimated (MIT), react-native-webview (MIT). Among the npm dependencies no copyleft code is bundled: the MPL-2.0 and dual-licensed packages are build tools, and `node-forge` can be used under BSD-3-Clause. Stockfish is vendored separately and is copyleft, see below.
 
 The counts come from reading each package's `license` field; reproduce with `npm ls --omit=dev --all --parseable` and a small script. Re-run this review before each release.
+
+## Stockfish (GPL-3.0)
+
+Analysis mode bundles Stockfish.js 19, unmodified. Exact files, hashes, source commit, network and build configuration are in [vendor/stockfish/SOURCE.md](../vendor/stockfish/SOURCE.md); the license text is `vendor/stockfish/Copying.txt` and is shown in the app under Settings > About, together with the copyright notice and a link to the source.
+
+This is an engineering summary, not legal advice.
+
+**Using it yourself.** Building the app and running it on your own devices is not distribution. The GPL puts no conditions on that.
+
+**Giving the app to anyone else** is distribution ("conveying"). That includes TestFlight testers, an APK sent by message, and the App Store. For Stockfish itself, every recipient must get:
+
+1. the copyright notices and the GPL text (done, in the app);
+2. the complete corresponding source of the exact build: C++ source, build scripts and network. Linking to the upstream repository is a start, but we are responsible for the source staying available as long as we distribute, so keep our own copy of the tagged source and the network file;
+3. the same rights the GPL gives us, with no additional restrictions.
+
+**Is the rest of TacticLab affected?** Unsettled, so do not assume either answer. The engine is a separate program that runs in its own worker and only exchanges UCI text with the app, which is an argument for "mere aggregation". Against it: both ship in one app package, the app is designed around it, and neither the WebView nor the message channel is recognised by the license as a boundary. The cautious reading is that the whole app must be offered under GPL-3.0-compatible terms.
+
+**App Store and TestFlight.** Apple's terms limit what users may do with downloaded apps. The Free Software Foundation considers such terms incompatible with the GPL, and GPL apps have been removed from the store after complaints by copyright holders. Other GPL chess apps are available there. We do not hold Stockfish's copyright, so we cannot grant an exception.
+
+**Options for the owner before sharing a build with analysis in it:**
+
+| Option                                   | Effect                                                                                                                                       |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Keep this version on your own devices    | No obligations. Testers stay on build 2, which has no engine.                                                                                |
+| Release TacticLab's source under GPL-3.0 | Resolves the question about the rest of the app. The other dependencies are permissive and compatible. The App Store question above remains. |
+| Share builds without analysis            | Nothing copyleft ships. Needs a build flag that leaves out the engine and the buttons (not built).                                           |
+| Ask a lawyer, or ask the Stockfish team  | The only way to get certainty for a closed-source or paid release.                                                                           |
 
 ## Pipeline-only dependencies (not distributed)
 
@@ -44,4 +71,4 @@ The counts come from reading each package's `license` field; reproduce with `npm
 
 ## Project license
 
-Not chosen yet. The `LICENSE` file from the Expo project template (copyright 650 Industries) was removed because it did not describe this project. Choosing a license is an open decision for the product owner.
+Not chosen yet. The `LICENSE` file from the Expo project template (copyright 650 Industries) was removed because it did not describe this project. Choosing a license is an open decision for the product owner, and bundling Stockfish now limits the choice for any build that is shared.

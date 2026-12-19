@@ -7,7 +7,7 @@
  *   node scripts/build_engine_html.mjs
  */
 import { createHash } from 'node:crypto';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, readFileSync, writeFileSync } from 'node:fs';
 
 const NAME = 'stockfish-19-lite-single';
 const js = readFileSync(`vendor/stockfish/${NAME}.js`);
@@ -65,4 +65,5 @@ wasm sha256 ${sha(wasm)} -->
 </body></html>
 `;
 writeFileSync('assets/engine/engine.html', html);
+copyFileSync('vendor/stockfish/Copying.txt', 'assets/engine/gpl-3.0.txt');
 console.log(`assets/engine/engine.html ${(html.length / 1e6).toFixed(2)} MB`);

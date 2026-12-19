@@ -18,16 +18,30 @@ In Lichess data the first move belongs to the opponent. TacticLab shows the posi
 
 - **Moving:** tap a piece then a destination, or drag it. Legal destinations are shown as dots (rings for captures). Promotions open a picker (queen, rook, bishop, knight). Castling and en passant work as in any chess app.
 - **Feedback:** a correct move is confirmed immediately and the opponent replies automatically after a short pause. A wrong move is shown briefly in red, taken back, and the puzzle is marked as failed; the player may keep trying to find the solution, but it counts as a miss.
-- **Alternative mates:** any move that delivers checkmate is accepted, even if it differs from the Lichess solution. Other alternative moves are not accepted (see "Limits of engine-less validation" below).
+- **Alternative mates:** any move that delivers checkmate is accepted, even if it differs from the Lichess solution. Other alternative moves are not accepted (see "How moves are judged" below).
 - **Hint:** first press highlights the piece to move, second press shows an arrow for the full move. A solve with a hint counts as "solved with help": half credit for the rating, and it does not count as a clean solve.
 - **Reveal:** plays out the rest of the solution move by move. The puzzle counts as failed.
 - **After a puzzle:** step backward and forward through the solution, retry the puzzle (not rated again), bookmark it, open it on Lichess, or go to the next puzzle. The themes are shown after the puzzle so they do not give away the answer.
 - **Skip:** an untouched puzzle can be skipped without penalty. Skipping after moving or taking a hint counts as a failure.
 - **Sound and haptics:** subtle move, capture, success and error sounds (respecting the silent switch and mixing with other audio) and haptic taps. Both can be turned off.
 
-### Limits of engine-less validation
+### How moves are judged
 
-There is no chess engine in the app. A move is correct only if it is the Lichess solution move or any checkmate. Lichess generates puzzles so that the solution is the only clearly winning move in each position, so this is rarely a problem, but occasionally a strong alternative (for example a different move that also wins material) is rejected. Lichess itself behaves the same way. The opponent's replies are always the Lichess moves.
+Solving does not use the chess engine. A move is correct only if it is the Lichess solution move or any checkmate. Lichess generates puzzles so that the solution is the only clearly winning move in each position, so this is rarely a problem, but occasionally a strong alternative (for example a different move that also wins material) is rejected. Lichess itself behaves the same way. The opponent's replies are always the Lichess moves. Analysis mode says so when an alternative was about as good, but it never changes the result.
+
+## Analysis mode
+
+Answers "why was my move wrong?" with Stockfish 19 running on the device, offline.
+
+- **Opening it:** "Analyze my move" appears as soon as a wrong move is played and after the puzzle ends; "Analyze puzzle" appears after a clean solve or a revealed solution. Review > History lists the last 50 puzzles attempted in any mode, including Rush, and opens them in analysis with the recorded mistakes.
+- **Compare:** the attempted move next to the solution (and the engine's own choice if it is better than both), with the score of each from the player's side, a verdict, the reasons in plain language with the moves behind them, the opponent's strongest reply and the material change. Tap a card to see that line on the board. "Play best response" plays the attempt and the reply that punishes it; Forward continues the line. With several wrong moves, pick which one to look at.
+- **Engine:** the top three moves with scores and lines. Tap a line to follow it. "Analyze deeper" searches for five seconds. Optional arrows, and an option to have the engine answer every move.
+- **Moves:** everything played, as a tree. The solution is green, the attempt red, explored moves grey. Nothing is ever deleted.
+- **Board:** free play for both sides, with promotion, castling and en passant. Reset, back, forward, end and flip. Positions before and after the mistake are one tap away.
+- **Scores:** the bar and the main number are from White's side; the comparison is from the player's side. M3 means mate in three. Results below depth 14 are marked as preliminary.
+- **No effect on training:** ratings, streaks, reviews, statistics and solving time do not change.
+
+Opening analysis from a wrong move shows the solution. The puzzle already counts as missed at that point.
 
 ## Training modes
 

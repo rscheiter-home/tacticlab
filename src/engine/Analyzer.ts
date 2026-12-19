@@ -59,6 +59,35 @@ interface Prepared {
 
 const MEMORY_ENTRIES = 300;
 
+/** Replaying engine lines through chess.js is the expensive part on the JS thread, so it is bounded. */
+const MAX_LINE_PLIES = 16;
+const UPDATE_INTERVAL_MS = 200;
+
+/** Delivers the first value at once and after that only the latest one per interval. */
+function throttleLatest<T>(fn: (v: T) => void, ms: number): { push: (v: T) => void; stop: () => void } {
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let pending: { v: T } | null = null;
+  const fire = () => {
+    timer = null;
+    if (!pending) return;
+    const { v } = pending;
+    pending = null;
+    timer = setTimeout(fire, ms);
+    fn(v);
+  };
+  return {
+    push: (v) => {
+      pending = { v };
+      if (!timer) fire();
+    },
+    stop: () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      pending = null;
+    },
+  };
+}
+
 export class Analyzer {
   private memory = new Map<string, CacheEntry>();
 
@@ -97,7 +126,11 @@ export class Analyzer {
     cached: boolean,
   ): PositionAnalysis {
     const lines: AnalysisLine[] = (r?.lines ?? [])
-      .map((l) => ({ score: toWhite(l.score, p.status.turn), depth: l.depth, moves: playLine(p.finalFen, l.pv) }))
+      .map((l) => ({
+        score: toWhite(l.score, p.status.turn),
+        depth: l.depth,
+        moves: playLine(p.finalFen, l.pv.slice(0, MAX_LINE_PLIES)),
+      }))
       .filter((l) => l.moves.length > 0);
     return {
       fen: p.finalFen,
@@ -145,6 +178,10 @@ export class Analyzer {
         if (hit.movetimeMs >= p.movetimeMs) return a;
         opts.onUpdate?.({ ...a, complete: false });
       }
+      const updates = throttleLatest<SearchResult>(
+        (u) => opts.onUpdate?.(this.present(p, u, false, p.movetimeMs, false)),
+        UPDATE_INTERVAL_MS,
+      );
       const h = this.engine.search(
         {
           fen: p.fen,
@@ -158,12 +195,12 @@ export class Analyzer {
           onUpdate: (u) => {
             // While deepening, keep showing the better earlier result.
             if (cancelled || (hit && u.depth <= hit.result.depth)) return;
-            opts.onUpdate?.(this.present(p, u, false, p.movetimeMs, false));
+            updates.push(u);
           },
         },
       );
       stop = h.cancel;
-      const result = await h.result;
+      const result = await h.result.finally(updates.stop);
       const entry: CacheEntry = { movetimeMs: p.movetimeMs, result };
       this.remember(p.key, entry);
       void this.cache?.set(p.key, entry).catch(() => undefined);
