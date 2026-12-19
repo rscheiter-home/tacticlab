@@ -1,5 +1,6 @@
-import type { Outcome } from '../domain/puzzleSession';
+import type { Outcome, WrongMove } from '../domain/puzzleSession';
 import type { ReviewItem } from '../domain/srs';
+import { dedupeWrongMoves, parseWrongMoves } from '../domain/wrongMoves';
 import { placeholders, type Sql, type SqlValue } from './sql';
 
 /** All mutable player data. Lives in the main (progress) database. */
@@ -18,6 +19,7 @@ export interface AttemptInput {
   ratingAfter: number | null;
   localDay: string;
   categories: string[];
+  wrongMoves: WrongMove[];
 }
 
 interface ReviewRow {
@@ -114,8 +116,8 @@ export class ProgressRepo {
   async insertAttempt(a: AttemptInput): Promise<number> {
     const res = await this.db.run(
       `INSERT INTO attempts(puzzle_id, mode, started_at, duration_ms, outcome, hints, revealed, rated,
-         puzzle_rating, rating_before, rating_after, local_day)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
+         puzzle_rating, rating_before, rating_after, local_day, wrong_moves)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       [
         a.puzzleId,
         a.mode,
@@ -129,6 +131,7 @@ export class ProgressRepo {
         a.ratingBefore,
         a.ratingAfter,
         a.localDay,
+        JSON.stringify(a.wrongMoves),
       ],
     );
     for (const theme of a.categories) {
@@ -143,6 +146,15 @@ export class ProgressRepo {
   async attemptCountFor(puzzleId: string): Promise<number> {
     const r = await this.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM attempts WHERE puzzle_id = ?', [puzzleId]);
     return r?.n ?? 0;
+  }
+
+  /** Distinct wrong moves recorded for a puzzle, most recent attempt first. Read by analysis only. */
+  async wrongMovesFor(puzzleId: string, limit = 5): Promise<WrongMove[]> {
+    const rows = await this.db.all<{ wrong_moves: string }>(
+      'SELECT wrong_moves FROM attempts WHERE puzzle_id = ? AND wrong_moves IS NOT NULL ORDER BY id DESC LIMIT 20',
+      [puzzleId],
+    );
+    return dedupeWrongMoves(rows.flatMap((r) => parseWrongMoves(r.wrong_moves))).slice(0, limit);
   }
 
   async recentPuzzleIds(limit: number): Promise<string[]> {
@@ -416,6 +428,7 @@ export class ProgressRepo {
 
   async resetAll(): Promise<void> {
     await this.replaceAll({});
+    await this.db.run('DELETE FROM analysis_cache');
   }
 }
 

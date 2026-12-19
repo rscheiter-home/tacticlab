@@ -80,6 +80,17 @@ export const MIGRATIONS: string[] = [
     created_at INTEGER NOT NULL
   );
   `,
+  // 2: analysis mode. wrong_moves is a JSON list of {ply, uci}; null for attempts made before this version.
+  `
+  ALTER TABLE attempts ADD COLUMN wrong_moves TEXT;
+
+  CREATE TABLE analysis_cache (
+    key TEXT PRIMARY KEY,
+    entry TEXT NOT NULL,
+    used_at INTEGER NOT NULL
+  );
+  CREATE INDEX idx_analysis_cache_used ON analysis_cache(used_at);
+  `,
 ];
 
 export const SCHEMA_VERSION = MIGRATIONS.length;

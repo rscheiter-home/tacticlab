@@ -20,6 +20,13 @@ export type Phase =
   | 'solved'
   | 'failedReveal'; // solution revealed after giving up
 
+/** A legal move that was not the solution. */
+export interface WrongMove {
+  /** Number of solution moves already on the board when it was played. */
+  ply: number;
+  uci: string;
+}
+
 export interface SessionState {
   puzzle: PreparedPuzzle;
   /** Current position. */
@@ -33,6 +40,8 @@ export interface SessionState {
   /** True once the player made any wrong move or revealed the solution. */
   failed: boolean;
   mistakes: number;
+  /** Every wrong move in order, kept for analysis. */
+  wrongMoves: WrongMove[];
   hintLevel: 0 | 1 | 2;
   hintsUsed: number;
   revealed: boolean;
@@ -57,6 +66,7 @@ export function startSession(puzzle: PreparedPuzzle): SessionState {
     lastMove: { from: puzzle.setupMove.from, to: puzzle.setupMove.to },
     failed: false,
     mistakes: 0,
+    wrongMoves: [],
     hintLevel: 0,
     hintsUsed: 0,
     revealed: false,
@@ -96,7 +106,13 @@ export function playMove(s: SessionState, uci: string): MoveResult {
 
   if (!isExpected && !isMate) {
     return {
-      state: { ...s, failed: true, mistakes: s.mistakes + 1, hintLevel: 0 },
+      state: {
+        ...s,
+        failed: true,
+        mistakes: s.mistakes + 1,
+        wrongMoves: [...s.wrongMoves, { ply: s.ply, uci: toUci(move) }],
+        hintLevel: 0,
+      },
       verdict: 'wrong',
       move,
     };

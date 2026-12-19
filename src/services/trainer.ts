@@ -179,6 +179,8 @@ export class Trainer {
     state: SessionState,
     startedAt: number,
     workoutDay?: string,
+    /** Time spent outside the puzzle (in analysis), not counted as solving time. */
+    pausedMs = 0,
   ): Promise<AttemptResult> {
     const now = this.now();
     const o = sessionOutcome(state);
@@ -193,7 +195,7 @@ export class Trainer {
         puzzleId: puzzle.id,
         mode,
         startedAt,
-        durationMs: now - startedAt,
+        durationMs: Math.max(0, now - startedAt - pausedMs),
         outcome: o,
         hints: state.hintsUsed,
         revealed: state.revealed,
@@ -203,6 +205,7 @@ export class Trainer {
         ratingAfter: rated ? ratingAfter : null,
         localDay: localDay(startedAt),
         categories: categoriesForTags(puzzle.themes),
+        wrongMoves: state.wrongMoves,
       });
       if (rated) {
         await this.progress.setKv(KV_RATING, String(ratingAfter));
