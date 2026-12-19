@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /** Minimal stroke icons drawn for TacticLab (no icon-font dependency). */
 
-type IconName = 'train' | 'explore' | 'review' | 'progress' | 'settings';
+type IconName = 'train' | 'play' | 'explore' | 'review' | 'progress' | 'settings';
 
 export function TabIcon({ name, color, size = 24 }: { name: IconName; color: ColorValue; size?: number }) {
   const p = {
@@ -20,6 +20,13 @@ export function TabIcon({ name, color, size = 24 }: { name: IconName; color: Col
           <Circle cx="12" cy="12" r="8.5" {...p} />
           <Circle cx="12" cy="12" r="4.5" {...p} />
           <Circle cx="12" cy="12" r="1.2" fill={color} />
+        </>
+      )}
+      {name === 'play' && (
+        <>
+          <Circle cx="12" cy="6.8" r="3.1" {...p} />
+          <Path d="M9 10h6M10.3 10c0 3.2-.9 5.2-2.8 7h9c-1.9-1.8-2.8-3.8-2.8-7" {...p} />
+          <Path d="M6.5 20.3h11" {...p} />
         </>
       )}
       {name === 'explore' && (

@@ -1,7 +1,7 @@
 import { playLine } from '../domain/analysis/position';
 import type { WhiteScore } from '../domain/analysis/score';
 import { customTime, formatClock, pressClock, startClock, TIME_PRESETS, timeLabel } from '../domain/game/clock';
-import { classify, gameAccuracy, moveAccuracy, moveLoss } from '../domain/game/classify';
+import { classify, gameAccuracy, moveAccuracy } from '../domain/game/classify';
 import {
   claimDraw,
   currentFen,

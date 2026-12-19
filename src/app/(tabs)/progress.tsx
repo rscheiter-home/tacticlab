@@ -1,5 +1,5 @@
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import type { Totals } from '../../data/progressRepo';
@@ -8,7 +8,19 @@ import { categoryByKey } from '../../domain/themes';
 import type { WeakTheme } from '../../services/trainer';
 import { useApp } from '../../state/AppContext';
 import { BarChart, LineChart } from '../../ui/charts';
-import { Card, Divider, EmptyState, ProgressBar, Row, Screen, SectionTitle, Stat, T } from '../../ui/components';
+import {
+  Card,
+  Divider,
+  EmptyState,
+  ProgressBar,
+  Row,
+  Screen,
+  SectionTitle,
+  Segmented,
+  Stat,
+  T,
+} from '../../ui/components';
+import { GameplayStats } from '../../ui/game/GameplayStats';
 import { space } from '../../ui/theme';
 
 interface Data {
@@ -30,7 +42,38 @@ function fmtDuration(ms: number | null): string {
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 }
 
+type ProgressView = 'puzzles' | 'games';
+
+/** Puzzle and gameplay progress are independent; this screen only switches between them. */
 export default function ProgressScreen() {
+  const params = useLocalSearchParams<{ view?: string; at?: string }>();
+  const [view, setView] = useState<ProgressView>('puzzles');
+  const asked = params.view;
+  useEffect(() => {
+    // Opened from Play with a wish for the gameplay half.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (asked === 'games') setView('games');
+  }, [asked, params.at]);
+  return (
+    <Screen>
+      <T variant="display">Progress</T>
+      <View style={{ marginTop: space.md }}>
+        <Segmented<ProgressView>
+          options={[
+            { value: 'puzzles', label: 'Puzzles' },
+            { value: 'games', label: 'Gameplay' },
+          ]}
+          value={view}
+          onChange={setView}
+          testID="progress-view"
+        />
+      </View>
+      {view === 'puzzles' ? <PuzzleProgress /> : <GameplayStats />}
+    </Screen>
+  );
+}
+
+function PuzzleProgress() {
   const { trainer, player, dataVersion, colors: c } = useApp();
   const [data, setData] = useState<Data | null>(null);
 
@@ -75,7 +118,7 @@ export default function ProgressScreen() {
     }, [trainer, dataVersion]),
   );
 
-  if (!data) return <Screen>{null}</Screen>;
+  if (!data) return null;
   const t = data.totals;
   const history = data.history.length > 0 ? data.history : [player.rating];
   const peak = Math.round(Math.max(...history));
@@ -83,8 +126,7 @@ export default function ProgressScreen() {
   const weaknesses = data.themes.filter((w) => w.weakness > 0.3).slice(0, 3);
 
   return (
-    <Screen>
-      <T variant="display">Progress</T>
+    <>
       {t.attempts === 0 ? (
         <EmptyState
           glyph="📈"
@@ -189,7 +231,7 @@ export default function ProgressScreen() {
           </Card>
         </>
       )}
-    </Screen>
+    </>
   );
 }
 

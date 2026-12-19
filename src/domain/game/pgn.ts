@@ -1,7 +1,6 @@
 import { Chess } from 'chess.js';
 
 import { playLine, toLineMove, type LineMove } from '../analysis/position';
-import type { Color } from '../puzzle';
 import type { TimeControl } from './clock';
 import { START_FEN, type GameResult } from './game';
 
@@ -148,12 +147,4 @@ export function toPgn(g: PgnSource): string {
   for (const m of playLine(g.initialFen, g.moves)) chess.move(m.san);
   const text = chess.pgn({ maxWidth: 80 });
   return /(1-0|0-1|1\/2-1\/2|\*)\s*$/.test(text) ? `${text}\n` : `${text} ${result}\n`;
-}
-
-/** Guesses the side the user played from a name they entered before; null if unclear. */
-export function sideOfName(headers: Record<string, string>, name: string): Color | null {
-  const n = name.trim().toLowerCase();
-  if (!n) return null;
-  const [w, b] = [headers.White?.toLowerCase() === n, headers.Black?.toLowerCase() === n];
-  return w === b ? null : w ? 'w' : 'b';
 }
