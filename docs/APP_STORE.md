@@ -2,6 +2,8 @@
 
 Version 1.0.0 (build 5) was submitted for App Review on 2026-12-19 with the owner's go-ahead, using the gameplay text below. It is set to release automatically on approval, in every country or region except mainland China. Mac and Vision Pro availability is off because neither was tested.
 
+Apple rejected it the same day under Guideline 2.1 (Information Needed, New App Submission). They reported no defect and asked for a screen recording from a physical device plus written answers. On 2026-12-20 the reply, with a recording made on an iPhone 17 running iOS 27.3, was sent and the same build was resubmitted.
+
 | Field              | Value                                                              |
 | ------------------ | ------------------------------------------------------------------ |
 | Name               | TacticLab                                                          |
@@ -47,7 +49,40 @@ Source code: https://github.com/rscheiter-home/tacticlab
 
 **Notes for App Review**
 
-The app needs no account and works fully offline. Choose any starting level to begin. It is released under the GPL-3.0; the source, including the bundled Stockfish engine, is at the address above.
+Apple asks for these answers on every new app. Update the recording and iOS version when they change.
+
+```text
+1. Screen recording
+Sent with our reply in App Review messages. It was captured on a physical iPhone 17 running iOS 27.3 and begins with launching the app. The app has no accounts, no user-generated content shared with others, and no paid content.
+
+2. Purpose and target audience
+TacticLab is a chess trainer for players of all levels, from beginners to experienced club players. Many chess apps need a connection or an account, or show ads. TacticLab offers puzzles matched to the player's level, games against the computer, and analysis that explains mistakes, all on the device and without ads.
+
+3. Setup and main features
+No login, setup or sample files are needed. On first launch, choose any starting level and tap "Start training".
+- Train: adaptive puzzles, a daily workout and Puzzle Rush. Tap or drag a piece to move.
+- Play: a game against the computer, from 600 to 3000. A finished game can be analyzed and reviewed. Games can also be imported as PGN.
+- Explore: puzzles by theme.
+- Review: missed puzzles and bookmarks.
+- Progress: rating history and statistics.
+- Settings: appearance, and export, import or reset of progress.
+
+4. External services, tools and platforms
+None are needed at run time. The app has no server, analytics, advertising, authentication, payment or cloud AI service. The Stockfish 19 chess engine, 50,000 puzzles from the Lichess open database and a list of opening names are bundled and run or are read on the device. A few optional links, such as the source code and "Lichess" on a puzzle, open in the browser.
+
+5. Regional differences
+None. The app has the same features and content in every region where it is offered. The interface is in English.
+
+6. Regulated industry and third-party material
+The app is not in a regulated industry. Its third-party material is used under open licenses:
+- Stockfish chess engine: GPL-3.0. The license is shown in the app, and the app's full source code is public under GPL-3.0: https://github.com/rscheiter-home/tacticlab
+- Lichess puzzles and opening names: CC0 1.0 (public domain). https://database.lichess.org/#puzzles
+- Chess piece images by Colin M.L. Burnett: BSD license, credited in the app.
+TacticLab is not affiliated with Lichess.
+
+7. In-App Purchase
+None. The app is free, and there is nothing to buy.
+```
 
 **Screenshots**
 
