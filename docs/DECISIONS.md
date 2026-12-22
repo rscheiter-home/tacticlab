@@ -155,3 +155,9 @@ A list of move orders would miss transpositions, so names are looked up by a has
 ## D32. Personal puzzles from games: designed, not built
 
 See "Puzzles from your own games" in ARCHITECTURE.md. It needs its own validation (one clearly best move) and must not mix with the rated Lichess puzzles, so it is left for a separate step.
+
+## D33. One review walkthrough, White's score everywhere in it
+
+The first version had a guided list of mistakes per player next to free navigation, so the line under the board could judge the previous move while the text explained the next one. Now there is one position in the game and one move under review, for both players' mistakes.
+
+Explanations used to quote scores for the player ("+0.62 for you") while the board showed White's (-0.62), which looked like two results for one position when the user had Black. In game review every number is now White's. Puzzle analysis keeps the player's view, which it labels.

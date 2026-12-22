@@ -1,6 +1,6 @@
 # Progress
 
-Last updated 2026-12-19. Evidence for every "done" item is in [TESTING.md](TESTING.md).
+Last updated 2026-12-22. Evidence for every "done" item is in [TESTING.md](TESTING.md).
 
 ## Milestones
 
@@ -14,6 +14,7 @@ Last updated 2026-12-19. Evidence for every "done" item is in [TESTING.md](TESTI
 | 6   | Release readiness                                                                                                                                     | Partly done, see below                                                             |
 | 7   | Offline analysis with Stockfish: comparison, explanations, move tree, history                                                                         | Done, on `master`. Not tested on Android                                           |
 | 8   | Playing the computer, gameplay rating, full-game review, history, PGN, openings, statistics                                                           | Done on `master`, verified on the iOS Simulator. Android builds but was not run    |
+| 9   | Game review as one walkthrough, White's score throughout                                                                                              | Done on branch `review-walkthrough`, verified on the iOS Simulator                 |
 
 ### Release readiness checklist
 

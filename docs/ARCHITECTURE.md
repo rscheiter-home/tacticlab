@@ -155,6 +155,8 @@ Lifecycle: the engine starts when the screen opens and is destroyed when it clos
 - **Engine lifetime:** `EngineSlot` mounts the hidden engine page while a game screen has focus, and only then.
 - **Full-game analysis** (`gameAnalysis.ts`): a scan of every position, then a detailed comparison of suspicious moves, worst first. The state is plain data, stored as it grows and resumed from there. The position on the board always has priority.
 - **Review tree:** the same `moveTree` as puzzle analysis. Nodes 0 to N are the game and can never change; anything with a higher id is a variation.
+- **Walkthrough** (`walkthrough.ts`): what the review is about at any time, either a move of the game (board before or after it) or an exploration with the place to return to. Exploring is explicit state, not derived from the node, because a refutation often starts with the moves of the game.
+- **Evaluation perspective:** engine output becomes White's score in one place, `toWhite`, for live and cached results alike; the cache keeps the raw engine score together with the position. Stored game analysis is White's. Only quality (`classify.ts`, `compare.ts`) looks at it from the mover's side.
 - **Extension points:** strength mapping in `strength.ts`, limits in `engineInfo.ts`, opponents behind the `Bot` interface in `bot.ts`.
 
 ### Puzzles from your own games (planned, not built)
