@@ -120,7 +120,7 @@ game_analysis(game_id PRIMARY KEY -> games.id ON DELETE CASCADE, engine_id, data
 
 - **Engine files.** `vendor/stockfish/` holds the unmodified npm build and its provenance. `node scripts/build_engine_html.mjs` embeds it in `assets/engine/engine.html`, one page with no external references and a content security policy that blocks all network access. The page starts the worker from blob URLs and passes UCI lines through in batches.
 - **EngineService** owns one engine: handshake, version, hash size, job queue, cancellation, suspend and resume, a watchdog for hung searches, and restart after a crash. A search takes a FEN plus moves, MultiPV, `searchmoves`, and a time and/or depth limit. Urgent searches (the board position) interrupt background ones (the comparison), which are then run again.
-- **Scores** are converted once, in `Analyzer`, from side-to-move to White's point of view. The evaluation bar and engine lines show White's view; the comparison shows the player's. Mates are a separate kind and never turned into centipawns for display.
+- **Scores** are converted once, in `Analyzer`, from side-to-move to White's point of view. Whose view is displayed is decided in `perspective.ts` (`EvalView`). Mates are a separate kind and never turned into centipawns for display.
 - **Move tree** (`moveTree.ts`): immutable, branches on a different move, never deletes. It is seeded with the solution as the main line and each recorded wrong move as a variation.
 - **Cache key:** engine build, MultiPV, `searchmoves`, the position after the last capture or pawn move, and the moves since then (older history cannot matter for repetition). A result from a longer search also answers a shorter one.
 - **Isolation:** the screen reads puzzles and recorded wrong moves and writes only to `analysis_cache`. Time spent in analysis is subtracted from the solving time of an unfinished puzzle.
@@ -155,6 +155,9 @@ Lifecycle: the engine starts when the screen opens and is destroyed when it clos
 - **Engine lifetime:** `EngineSlot` mounts the hidden engine page while a game screen has focus, and only then.
 - **Full-game analysis** (`gameAnalysis.ts`): a scan of every position, then a detailed comparison of suspicious moves, worst first. The state is plain data, stored as it grows and resumed from there. The position on the board always has priority.
 - **Review tree:** the same `moveTree` as puzzle analysis. Nodes 0 to N are the game and can never change; anything with a higher id is a variation.
+- **Walkthrough** (`walkthrough.ts`): what the review is about at any time, either a move of the game (board before or after it) or an exploration with the place to return to. Exploring is explicit state, not derived from the node, because a refutation often starts with the moves of the game.
+- **Displayed perspective:** `evalView(setting, side)` gives the side a plus stands for, the user's side and a label. `formatScore` and `explain` require the side, so a score cannot be shown without choosing one. Nothing stored or cached depends on it.
+- **Evaluation perspective:** engine output becomes White's score in one place, `toWhite`, for live and cached results alike; the cache keeps the raw engine score together with the position. Stored game analysis is White's. Only quality (`classify.ts`, `compare.ts`) looks at it from the mover's side.
 - **Extension points:** strength mapping in `strength.ts`, limits in `engineInfo.ts`, opponents behind the `Bot` interface in `bot.ts`.
 
 ### Puzzles from your own games (planned, not built)

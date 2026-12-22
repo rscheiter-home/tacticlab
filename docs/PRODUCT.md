@@ -38,7 +38,7 @@ Answers "why was my move wrong?" with Stockfish 19 running on the device, offlin
 - **Engine:** the top three moves with scores and lines. Tap a line to follow it. "Analyze deeper" searches for five seconds. Optional arrows, and an option to have the engine answer every move.
 - **Moves:** everything played, as a tree. The solution is green, the attempt red, explored moves grey. Nothing is ever deleted.
 - **Board:** free play for both sides, with promotion, castling and en passant. Reset, back, forward, end and flip. Positions before and after the mistake are one tap away.
-- **Scores:** the bar and the main number are from White's side; the comparison is from the player's side. M3 means mate in three. Results below depth 14 are marked as preliminary.
+- **Scores:** plus means the player is better, whichever color they have. Settings > Evaluations switches every score in the app to the traditional White's side. A label next to the main number says which is shown, and green or red always means good or bad for the player. M3 means mate in three. Results below depth 14 are marked as preliminary.
 - **No effect on training:** ratings, streaks, reviews, statistics and solving time do not change.
 
 Opening analysis from a wrong move shows the solution. The puzzle already counts as missed at that point.
@@ -95,8 +95,14 @@ Separate from the puzzle rating. Elo with K = 40 for the first ten rated games (
 After a game, or for an imported one, the app analyses every move on the device:
 
 - evaluation graph, estimated accuracy and move quality for both sides, critical moments
-- **Mistakes:** one at a time, with what was better, the reason where it can be verified, and Retry
-- **Moves** and **Engine:** step through the game, try any move, see the engine's answer, compare an idea with the game move, and return to the game with one tap
+- **Under the board:** always the move under review, who played it, and whether the board shows the position before or after it
+- **Review:** one walk through the game. Back and Forward go move by move, Previous and Next go from mistake to mistake for both players (or only the user's). With "Only stop at my mistakes" Forward and Back skip all other moves too, once the analysis is complete. A mistake shows the change in evaluation, its main consequence and the better move, then two actions: Explore better move, and See why my move fails. Engine lines and Retry come after that.
+- **Exploring:** both actions, and any move on the board, open a variation: step through it, branch off, or play the best move for either side. The text about the mistake gives way to the variation. Return to Game restores the exact position and move.
+- **Moves:** the game only. Explored lines are listed below it on request.
+- **Engine:** the three best lines, deeper analysis, automatic replies
+- evaluations follow the same setting: board, graph, engine lines, variations and explanations
+- **Position and move quality** are shown separately: the class judges the move from the side that played it, the numbers describe the position. A sound move in a bad position says that the position was bad before it.
+- **Imported games** can be reviewed as White, Black or no side (then from White's side). The choice is kept with the game and also decides Win or Loss in the history.
 - analysis can be paused and continues where it stopped
 
 ### History, PGN and statistics

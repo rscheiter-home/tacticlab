@@ -20,6 +20,7 @@ import {
 } from '../domain/analysis/moveTree';
 import { positionStatus, type PositionStatus } from '../domain/analysis/position';
 import { puzzleTree, type AttemptEntry } from '../domain/analysis/puzzleTree';
+import { evalView } from '../domain/analysis/perspective';
 import { colorName, formatScore } from '../domain/analysis/score';
 import { parseUci, preparePuzzle, type PreparedPuzzle } from '../domain/puzzle';
 import { dedupeWrongMoves, parseWrongMoves } from '../domain/wrongMoves';
@@ -108,6 +109,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
   const { width, height } = useWindowDimensions();
   const boardSize = Math.floor(Math.min(width - 32, height * 0.44, 560) / 8) * 8;
   const player = puzzle.playerColor;
+  const view = evalView(settings.evalPerspective, player);
   const rootFen = puzzle.startFen;
 
   const [attemptIndex, setAttemptIndex] = useState(0);
@@ -250,7 +252,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-        <EvalBar score={score} height={boardSize} orientation={orientation} animate={settings.animations} />
+        <EvalBar score={score} view={view} height={boardSize} orientation={orientation} animate={settings.animations} />
         <Board
           fen={node.fen}
           orientation={orientation}
@@ -271,10 +273,10 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
 
       <View style={styles.statusRow}>
         <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
-          {score ? formatScore(score) : '…'}
+          {score ? formatScore(score, view.color) : '…'}
         </T>
         <T variant="caption" muted numberOfLines={1} style={{ flex: 1 }} testID="analysis-status">
-          {score && !status.end ? "White's view · " : ''}
+          {score && !status.end ? `${view.label} · ` : ''}
           {statusText}
         </T>
         <T variant="caption" muted>
@@ -314,6 +316,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
             )}
             <ComparePanel
               comparison={cmp.comparison}
+              view={view}
               running={cmp.running}
               error={cmp.error}
               side={side}
@@ -340,6 +343,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
         {tab === 'engine' && (
           <EnginePanel
             analysis={live.analysis}
+            view={view}
             error={live.error}
             onPlayLine={(ucis) => follow(tree.current, ucis.slice(0, 12), 1)}
             onDeeper={() => setDeepKeys((k) => [...k, movesKey])}

@@ -207,6 +207,12 @@ describe('settings', () => {
       sound: false,
     });
   });
+
+  it("shows evaluations from the player's side unless White's is chosen", () => {
+    expect(sanitizeSettings({}).evalPerspective).toBe('player'); // also for settings saved before it existed
+    expect(sanitizeSettings({ evalPerspective: 'white' }).evalPerspective).toBe('white');
+    expect(sanitizeSettings({ evalPerspective: 'black' }).evalPerspective).toBe('player');
+  });
 });
 
 describe('export format', () => {

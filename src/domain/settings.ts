@@ -1,3 +1,4 @@
+import type { EvalPerspective } from './analysis/perspective';
 import type { Difficulty, WorkoutMinutes } from './training';
 
 export type Appearance = 'system' | 'light' | 'dark';
@@ -15,6 +16,8 @@ export interface Settings {
   /** Show the move animation (off for reduced motion). */
   animations: boolean;
   workoutMinutes: WorkoutMinutes;
+  /** Whose side a plus in an evaluation stands for. Display only. */
+  evalPerspective: EvalPerspective;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -27,6 +30,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoNext: false,
   animations: true,
   workoutMinutes: 10,
+  evalPerspective: 'player',
 };
 
 /** Merge stored settings over defaults, dropping unknown or invalid values. */
@@ -47,5 +51,6 @@ export function sanitizeSettings(raw: unknown): Settings {
   pick('autoNext', isBool);
   pick('animations', isBool);
   pick('workoutMinutes', (v) => v === 5 || v === 10 || v === 15);
+  pick('evalPerspective', (v) => v === 'player' || v === 'white');
   return s;
 }

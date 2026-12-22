@@ -3,6 +3,7 @@ import { View, type GestureResponderEvent } from 'react-native';
 import Svg, { Circle, Line, Path, Rect } from 'react-native-svg';
 
 import { formatScore, winChance, type WhiteScore } from '../../domain/analysis/score';
+import type { Color } from '../../domain/puzzle';
 import { useColors } from '../../state/AppContext';
 
 /** Same colours as the evaluation bar: light is White's share. */
@@ -17,18 +18,21 @@ export interface GraphMark {
 }
 
 /**
- * Evaluation over the game in winning chances, White above the centre line.
+ * Evaluation over the game in winning chances. Above the centre line the side
+ * of `view` is better, and the area below the curve has its colour.
  * Positions without a result leave a gap. Forced mates sit at the edge with a
  * blue band. Tap or drag to move through the game.
  */
 export function EvalGraph({
   scores,
+  view,
   marks,
   current,
   onSelect,
   height = 96,
 }: {
   scores: (WhiteScore | null)[];
+  view: Color;
   marks: GraphMark[];
   /** Highlighted position, or null outside the game. */
   current: number | null;
@@ -40,7 +44,7 @@ export function EvalGraph({
   const sent = useRef<number | null>(null);
   const last = scores.length - 1;
   const x = (i: number) => (last <= 0 ? width / 2 : 5 + (i / last) * (width - 10));
-  const y = (s: WhiteScore) => 3 + (1 - winChance(s, 'w') / 100) * (height - 6);
+  const y = (s: WhiteScore) => 3 + (1 - winChance(s, view) / 100) * (height - 6);
 
   const pick = (e: GestureResponderEvent) => {
     const i = Math.max(0, Math.min(last, Math.round(((e.nativeEvent.locationX - 5) / (width - 10)) * last)));
@@ -67,7 +71,7 @@ export function EvalGraph({
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel="Evaluation graph"
-      accessibilityValue={{ text: `Position ${current ?? '-'} of ${last}${at ? `, ${formatScore(at)}` : ''}` }}
+      accessibilityValue={{ text: `Position ${current ?? '-'} of ${last}${at ? `, ${formatScore(at, view)}` : ''}` }}
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={(e) => {
         const n = (current ?? 0) + (e.nativeEvent.actionName === 'increment' ? 1 : -1);
@@ -90,13 +94,22 @@ export function EvalGraph({
           <Svg width={width} height={height}>
             {runs.map((r) => {
               const [a, b] = [x(r[0]!), x(r[r.length - 1]!)];
-              return <Rect key={`d${r[0]}`} x={a} y={0} width={Math.max(1, b - a)} height={height} fill={DARK} />;
+              return (
+                <Rect
+                  key={`d${r[0]}`}
+                  x={a}
+                  y={0}
+                  width={Math.max(1, b - a)}
+                  height={height}
+                  fill={view === 'w' ? DARK : LIGHT}
+                />
+              );
             })}
             {runs.map((r) => (
               <Path
                 key={`a${r[0]}`}
                 d={`${line(r)} L${x(r[r.length - 1]!)},${height} L${x(r[0]!)},${height} Z`}
-                fill={LIGHT}
+                fill={view === 'w' ? LIGHT : DARK}
               />
             ))}
             {scores.map((s, i) =>
@@ -104,7 +117,7 @@ export function EvalGraph({
                 <Rect
                   key={`m${i}`}
                   x={x(i) - step / 2}
-                  y={s.winner === 'w' ? 0 : height - 4}
+                  y={s.winner === view ? 0 : height - 4}
                   width={Math.max(2, step)}
                   height={4}
                   fill={MATE}

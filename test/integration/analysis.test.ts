@@ -122,7 +122,7 @@ describe('attempt versus solution', () => {
     expect(c.preliminary).toBe(false);
     expect(seen.length).toBeGreaterThan(0);
     expect(seen.every(Boolean)).toBe(true);
-    const ex = explain(c);
+    const ex = explain(c, { view: c.player });
     expect(ex.map((e) => e.kind)).toContain('materialLoss');
     expect(ex.find((e) => e.kind === 'materialLoss')!.text).toContain('lose your queen');
   });
@@ -136,9 +136,9 @@ describe('attempt versus solution', () => {
       const c = await analyzer.compare({ rootFen: p.startFen, moves: [], attempt: null, solution: p.solution[0]! })
         .result;
       // Never clearly worse than the engine's own choice.
-      const others = explain(c).filter((e) => e.kind === 'enginePrefers');
+      const others = explain(c, { view: c.player }).filter((e) => e.kind === 'enginePrefers');
       expect({ id, others }).toEqual({ id, others: [] });
-      expect(explain(c).length).toBeGreaterThan(0);
+      expect(explain(c, { view: c.player }).length).toBeGreaterThan(0);
     }
   });
 });

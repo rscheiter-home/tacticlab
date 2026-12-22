@@ -131,12 +131,12 @@ export default function ImportGameScreen() {
               </T>
             ))}
           </Card>
-          <SectionTitle>Which side did you play?</SectionTitle>
+          <SectionTitle>Which side do you want to review?</SectionTitle>
           <Segmented<Color | 'none'>
             options={[
               { value: 'w', label: 'White' },
               { value: 'b', label: 'Black' },
-              { value: 'none', label: 'Neither' },
+              { value: 'none', label: 'No side' },
             ]}
             value={side}
             onChange={setSide}

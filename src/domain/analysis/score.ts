@@ -3,7 +3,7 @@ import type { Score } from '../../engine/uci';
 
 /**
  * Evaluations from White's point of view, which is how they are stored and
- * shown. Mate scores are a separate kind and are never turned into
+ * compared. Whose view is displayed is decided in `perspective.ts`. Mate scores are a separate kind and are never turned into
  * centipawns for display.
  */
 export type WhiteScore =
@@ -19,8 +19,8 @@ export function toWhite(s: Score, turn: Color): WhiteScore {
   return { kind: 'mate', winner: s.value > 0 ? turn : opposite(turn), moves: Math.abs(s.value) };
 }
 
-/** "+1.35", "-0.20", "M3" (White mates), "-M3" (Black mates), "#" (checkmate on the board). */
-export function formatScore(s: WhiteScore, view: Color = 'w'): string {
+/** "+1.35", "-0.20", "M3" (`view` mates), "-M3" (`view` is mated), "#" (checkmate on the board). */
+export function formatScore(s: WhiteScore, view: Color): string {
   if (s.kind === 'mate') {
     if (s.moves === 0) return '#';
     return `${s.winner === view ? '' : '-'}M${s.moves}`;

@@ -27,22 +27,18 @@ import { filterGames, gameStats, NO_FILTER, type GameListItem } from '../domain/
 import { findOpening } from '../domain/game/openings';
 import { parsePgn, parsePgnGame, PgnError, splitPgn, toPgn } from '../domain/game/pgn';
 import {
-  branchPoint,
   criticalMoments,
   deepCandidates,
   graphScores,
-  inVariation,
-  mistakesOf,
   reviewMoves,
   reviewTree,
   searchRoot,
-  stepForward,
   summarize,
   type GameAnalysis,
 } from '../domain/game/review';
 import { automaticEnd, canWinOnTime, captures, claimableDraw } from '../domain/game/rules';
 import { botConfig, clampStrength, matchup, pickWeakMove, recommendedStrength } from '../domain/game/strength';
-import { goTo, play, ROOT, treeTokens } from '../domain/analysis/moveTree';
+import { ROOT } from '../domain/analysis/moveTree';
 
 const setup = (over: Partial<GameSetup> = {}): GameSetup => ({
   mode: 'friendly',
@@ -370,8 +366,6 @@ describe('game review', () => {
     expect(r[3]).toMatchObject({ class: 'mistake', best: 'b8c6', preliminary: false, after: cp(120) });
     expect(graphScores(checked, r)).toEqual([cp(30), cp(30), cp(30), cp(0), cp(120), cp(310)]);
     expect(criticalMoments(r).map((m) => m.ply)).toEqual([3]);
-    expect(mistakesOf(r, 'b').map((m) => m.ply)).toEqual([3]);
-    expect(mistakesOf(r, 'w')).toEqual([]);
     const s = summarize(checked, moves, 'w');
     expect(s.b.counts.mistake).toBe(1);
     expect(s.w.accuracy!).toBeGreaterThan(s.b.accuracy!);
@@ -381,27 +375,6 @@ describe('game review', () => {
     const partial = { ...base, scan: [...base.scan.slice(0, 2), null, null, null, null] };
     expect(reviewMoves(partial, moves, 'w').map((r) => r?.class ?? null)).toEqual(['best', null, null, null, null]);
     expect(summarize(partial, moves, 'w').w.accuracy).toBeNull();
-  });
-
-  it('keeps the game as the main line while variations branch and return', () => {
-    let t = reviewTree(START_FEN, moves);
-    const before = t.tree.nodes.slice(0, 6).map((n) => n.move?.uci ?? null);
-    t = { ...t, tree: goTo(t.tree, 2) };
-    expect(stepForward(t)).toBe(3);
-    t = { ...t, tree: play(t.tree, 'g1f3')! };
-    expect([inVariation(t), branchPoint(t)]).toEqual([true, 2]);
-    t = { ...t, tree: play(t.tree, 'b8c6')! };
-    const second = { ...t, tree: play(goTo(t.tree, 6), 'd7d6')! }; // a branch inside the variation
-    expect(branchPoint(second)).toBe(2);
-    expect(second.tree.nodes).toHaveLength(9);
-    const back = { ...second, tree: goTo(second.tree, branchPoint(second)) };
-    expect(inVariation(back)).toBe(false);
-    expect(stepForward(back)).toBe(3); // forward follows the game again, not the variation
-    expect(second.tree.nodes.slice(0, 6).map((n) => n.move?.uci ?? null)).toEqual(before);
-    const main = treeTokens(second.tree).filter((k) => k.type === 'move' && k.depth === 0);
-    expect(main).toHaveLength(5);
-    // Replaying a game move while exploring stays in the game.
-    expect(inVariation({ ...back, tree: play(back.tree, 'd1h5')! })).toBe(false);
   });
 
   it('judges an unclaimed threefold repetition on its own', () => {

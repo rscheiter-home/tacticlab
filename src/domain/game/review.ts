@@ -5,7 +5,7 @@ import { createTree, play, ROOT, type MoveTree } from '../analysis/moveTree';
 import { playLine } from '../analysis/position';
 import { winChance, type WhiteScore } from '../analysis/score';
 import type { Color } from '../puzzle';
-import { classify, gameAccuracy, isError, isSignificant, moveLoss, type MoveClass } from './classify';
+import { classify, gameAccuracy, isSignificant, moveLoss, type MoveClass } from './classify';
 import { positionKey } from './openings';
 
 /**
@@ -190,13 +190,6 @@ export function criticalMoments(reviews: (MoveReview | null)[], max = 6): MoveRe
     .sort((a, b) => a.ply - b.ply);
 }
 
-/** One side's mistakes for the guided review, in game order. Inaccuracies only if there is nothing bigger. */
-export function mistakesOf(reviews: (MoveReview | null)[], side: Color | null): MoveReview[] {
-  const own = reviews.filter((r): r is MoveReview => !!r && (side === null || r.mover === side));
-  const big = own.filter((r) => isSignificant(r.class));
-  return big.length ? big : own.filter((r) => isError(r.class));
-}
-
 // ------------------------------------------------------------ review tree
 
 /**
@@ -218,22 +211,6 @@ export function reviewTree(initialFen: string, moves: string[]): ReviewTree {
     tree = next;
   }
   return { tree, length: moves.length };
-}
-
-export const inVariation = (t: ReviewTree, id: number = t.tree.current): boolean => id > t.length;
-
-/** The game position where the current variation began (or the current position itself). */
-export function branchPoint(t: ReviewTree, id: number = t.tree.current): number {
-  let n = t.tree.nodes[id]!;
-  while (n.id > t.length) n = t.tree.nodes[n.parent!]!;
-  return n.id;
-}
-
-/** Forward follows the game while in it, and the explored line while in a variation. */
-export function stepForward(t: ReviewTree): number | null {
-  const id = t.tree.current;
-  if (id < t.length) return id + 1;
-  return id > t.length ? t.tree.nodes[id]!.next : null;
 }
 
 /**
