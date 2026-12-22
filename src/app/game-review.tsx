@@ -6,44 +6,73 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { GameRecord } from '../data/gameRepo';
 import type { Candidate } from '../domain/analysis/compare';
-import { back, currentNode, goTo, play, playMoves, ROOT, toEnd, type MoveTree } from '../domain/analysis/moveTree';
+import { currentNode, goTo, play, ROOT } from '../domain/analysis/moveTree';
 import { positionStatus } from '../domain/analysis/position';
 import { colorName, formatScore } from '../domain/analysis/score';
 import { CLASS_GLYPH, CLASS_LABEL, isError } from '../domain/game/classify';
 import {
-  branchPoint,
   criticalMoments,
   firstMover,
   graphScores,
-  inVariation,
-  mistakesOf,
   reviewMoves,
   reviewTree,
   searchRoot,
-  stepForward,
   summarize,
   type GameAnalysis,
 } from '../domain/game/review';
+import {
+  aroundStops,
+  currentLine,
+  explore,
+  jumpToEnd,
+  jumpToStart,
+  mistakeStops,
+  openLine,
+  returnToGame,
+  showBefore,
+  showPosition,
+  startWalk,
+  stepBack,
+  stepForward,
+  subject,
+  tryMove,
+  type ExploreReason,
+  type Walk,
+} from '../domain/game/walkthrough';
 import { parseUci, type Color } from '../domain/puzzle';
 import { ANALYSIS, ENGINE_ID } from '../engine/engineInfo';
 import { analysisProgress, storedComparison } from '../engine/gameAnalysis';
 import { useApp } from '../state/AppContext';
 import { EngineSlot, type EngineSession } from '../ui/analysis/EngineSlot';
 import { EvalBar } from '../ui/analysis/EvalBar';
-import { EnginePanel, MovesPanel } from '../ui/analysis/panels';
+import { EnginePanel } from '../ui/analysis/panels';
 import { useComparison, useLiveAnalysis } from '../ui/analysis/useAnalysis';
 import { Board } from '../ui/board/Board';
-import { Button, Divider, EmptyState, IconButton, Loading, ProgressBar, Row, Segmented, T } from '../ui/components';
+import {
+  Button,
+  Divider,
+  EmptyState,
+  IconButton,
+  Loading,
+  ProgressBar,
+  Row,
+  Segmented,
+  SwitchRow,
+  T,
+} from '../ui/components';
 import { Sheet } from '../ui/components/Sheet';
 import { haptic, playSound } from '../ui/feedback';
 import { gameTitle } from '../ui/game/format';
 import {
   classColor,
-  MistakePanel,
+  GameMovesPanel,
+  MistakeNav,
+  MovePanel,
   numberedSan,
   OverviewPanel,
+  playerLabel,
   RetryPanel,
-  sideNames,
+  VariationPanel,
   VersusGame,
   type RetryState,
 } from '../ui/game/reviewPanels';
@@ -57,7 +86,7 @@ import { BOARD_THEMES, radius, space } from '../ui/theme';
  * the only thing this screen stores is engine results.
  */
 
-type Tab = 'overview' | 'moves' | 'engine' | 'mistakes';
+type Tab = 'overview' | 'review' | 'moves' | 'engine';
 
 interface Loaded {
   record: GameRecord;
@@ -111,17 +140,17 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
   const finished = item.finishedAt !== null;
   const side = item.playerColor;
   const first = useMemo(() => firstMover(record.initialFen), [record.initialFen]);
-  const names = sideNames(item);
 
   const [session, setSession] = useState<EngineSession | null>(null);
   const onSession = useCallback((s: EngineSession | null) => setSession(s), []);
   const state = session?.state ?? null;
   const epoch = session?.epoch ?? 0;
 
-  const [review, setReview] = useState(() => {
-    const t = reviewTree(record.initialFen, moves);
-    return finished ? { ...t, tree: goTo(t.tree, ROOT) } : t;
+  const [walk, setWalk] = useState(() => {
+    const w = startWalk(reviewTree(record.initialFen, moves));
+    return finished ? showPosition(w, ROOT) : w;
   });
+  const { review, exploring } = walk;
   const { tree, length } = review;
 
   const save = useCallback(
@@ -156,20 +185,16 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
 
   // ------------------------------------------------------------ mistakes
 
-  const [mistakeSide, setMistakeSide] = useState<Color>(side ?? 'w');
-  const mistakes = useMemo(() => mistakesOf(reviews, mistakeSide), [reviews, mistakeSide]);
-  /** Kept as the move rather than an index: the list grows while the analysis runs. */
-  const [mistakePly, setMistakePly] = useState<number | null>(null);
-  const found = mistakes.findIndex((m) => m.ply === mistakePly);
-  const mistakeIndex = found < 0 ? 0 : found;
-  const mistake = mistakes[mistakeIndex] ?? null;
+  const [mineOnly, setMineOnly] = useState(false);
+  const stops = useMemo(() => mistakeStops(reviews, mineOnly ? side : null), [reviews, mineOnly, side]);
   const [retry, setRetry] = useState<RetryState | null>(null);
 
   // ------------------------------------------------------------ position
 
   const node = currentNode(tree);
-  const exploring = inVariation(review);
-  const branch = branchPoint(review);
+  /** The move of the game that the text on the screen is about. Null at the start and in a variation. */
+  const about = subject(walk);
+  const move = about ? (reviews[about.ply] ?? null) : null;
   const root = useMemo(() => searchRoot(tree, tree.current), [tree]);
   const rootKey = root.moves.join(' ');
   const status = useMemo(
@@ -194,23 +219,27 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
     ? null
     : (status.score ?? (tab === 'engine' || exploring ? (liveScore ?? graphScore) : (graphScore ?? liveScore)));
 
-  const navigate = (t: MoveTree) => {
+  const navigate = (w: Walk | null) => {
+    if (!w) return;
     setAwaitingReply(null);
     setVersus(false);
-    setReview((r) => ({ ...r, tree: t }));
+    setWalk(w);
   };
-  const go = (id: number) => navigate(goTo(tree, id));
+  const go = (id: number) => navigate(showPosition(walk, id));
   const sound = (san: string) => playSound(san.includes('x') ? 'capture' : 'move', settings.sound);
 
   const onMove = (uci: string) => {
-    const t = play(tree, uci);
-    if (!t) return;
-    const moved = currentNode(t).move!;
+    // A retry is an exercise on the side: its move is not an exploration of the game.
+    const t = retry ? play(tree, uci) : null;
+    const w = retry ? t && { ...walk, review: { ...review, tree: t } } : tryMove(walk, uci);
+    if (!w) return;
+    const moved = currentNode(w.review.tree).move!;
     setVersus(false);
-    setReview((r) => ({ ...r, tree: t }));
+    setWalk(w);
     sound(moved.san);
     if (retry && !retry.tried && node.id === retry.ply) setRetry({ ...retry, tried: moved.uci });
-    else setAwaitingReply(autoReply && !retry ? t.current : null);
+    else setAwaitingReply(autoReply && !retry ? w.review.tree.current : null);
+    if (w.exploring && !retry && finished && tab === 'overview') setTab('review');
   };
 
   const reply =
@@ -219,41 +248,29 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
     if (!reply) return;
     const timer = setTimeout(() => {
       setAwaitingReply(null);
-      setReview((r) => (r.tree.current === awaitingReply ? { ...r, tree: play(r.tree, reply) ?? r.tree } : r));
+      setWalk((w) => (w.review.tree.current === awaitingReply ? (tryMove(w, reply) ?? w) : w));
       playSound('move', settings.sound);
     }, 250);
     return () => clearTimeout(timer);
   }, [reply, awaitingReply, settings.sound]);
 
-  /** Adds a line to the tree and shows it after `plies` moves; Forward then follows the line. */
-  const follow = (from: number, ucis: string[], plies: number) => {
-    const full = playMoves(tree, from, ucis);
-    const ids: number[] = [];
-    for (let n = currentNode(full); n.id !== from; n = full.nodes[n.parent!]!) ids.unshift(n.id);
-    const target = ids[plies - 1];
-    if (target === undefined) return;
-    navigate(goTo(full, target));
-    sound(full.nodes[target]!.move!.san);
+  /** Leaves the game for a line, shown after its first `plies` moves; Forward then follows it. */
+  const follow = (from: number, ucis: string[], plies: number, reason: ExploreReason) => {
+    const w = explore(walk, from, ucis.slice(0, 12), plies, reason);
+    if (!w) return;
+    navigate(w);
+    sound(currentNode(w.review.tree).move!.san);
   };
-  const showLine = (ply: number) => (x: Candidate, plies: number) =>
-    follow(
-      ply,
-      x.line.slice(0, 12).map((m) => m.uci),
-      plies,
-    );
+  const uciLine = (x: Candidate) => x.line.map((m) => m.uci);
 
+  /** Mistakes open on the position in which they were played, with both moves drawn. */
   const openMistake = (ply: number) => {
     setRetry(null);
-    setMistakePly(ply);
-    go(ply);
-  };
-  const openTab = (t: Tab) => {
-    setTab(t);
-    if (t === 'mistakes' && mistake && !exploring) openMistake(mistake.ply);
+    navigate(showBefore(walk, ply));
   };
   const startRetry = (ply: number) => {
     setRetry({ ply, tried: null, revealed: false });
-    go(ply);
+    navigate(showBefore(walk, ply));
   };
 
   // ------------------------------------------------------------ comparisons
@@ -269,17 +286,19 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
   }, [retry, retryReview, tree]);
   const retryCompare = useComparison(state, epoch, retryRequest, false);
 
+  const line = useMemo(() => currentLine(walk), [walk]);
   /** First move of the variation, to compare with the move of the game. */
-  const ideaUci = useMemo(() => {
-    if (!exploring) return null;
-    let n = tree.nodes[tree.current]!;
-    while (n.parent !== branch) n = tree.nodes[n.parent!]!;
-    return n.move!.uci;
-  }, [exploring, tree, branch]);
-  const gameMove = moves[branch] ?? null;
+  const ideaUci = line.length ? tree.nodes[line[0]!]!.move!.uci : null;
+  const branch = exploring?.from ?? null;
+  const gameMove = branch !== null ? (moves[branch] ?? null) : null;
+  // The recommended move and the game's own move are compared already.
+  const canCompare =
+    !!ideaUci && !!gameMove && ideaUci !== gameMove && branch !== null && ideaUci !== reviews[branch]?.best;
   const versusRequest = useMemo(
     () =>
-      versus && ideaUci && gameMove ? { ...searchRoot(tree, branch), attempt: ideaUci, solution: gameMove } : null,
+      versus && ideaUci && gameMove && branch !== null
+        ? { ...searchRoot(tree, branch), attempt: ideaUci, solution: gameMove }
+        : null,
     [versus, ideaUci, gameMove, tree, branch],
   );
   const versusCompare = useComparison(state, epoch, versusRequest, false);
@@ -302,9 +321,9 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
       const best = reviews[retry.ply]?.best;
       return best && tree.current === retry.ply ? [arrow(best, GREEN)] : [];
     }
-    if (tab === 'mistakes' && mistake && tree.current === mistake.ply) {
-      const out = mistake.best && mistake.best !== moves[mistake.ply] ? [arrow(mistake.best, GREEN)] : [];
-      return [...out, arrow(moves[mistake.ply]!, RED)];
+    if (tab === 'review' && about?.board === 'before' && move) {
+      const out = move.best && move.best !== moves[move.ply] ? [arrow(move.best, GREEN)] : [];
+      return isError(move.class) ? [...out, arrow(moves[move.ply]!, RED)] : out;
     }
     if (tab !== 'engine' && !exploring) return [];
     return (live.analysis?.lines ?? [])
@@ -312,25 +331,46 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
       .reverse();
   })();
 
-  const played = !exploring && node.id > 0 ? (reviews[node.id - 1] ?? null) : null;
-  const note = (() => {
-    if (retry) return retry.tried ? 'Your attempt' : 'Your turn';
-    if (status.end === 'checkmate') return 'Checkmate';
-    if (status.end === 'stalemate') return 'Stalemate';
-    if (played) {
-      const best = isError(played.class) ? bestSan(played.ply) : null;
-      return `${CLASS_LABEL[played.class]}${played.preliminary ? ' (preliminary)' : ''}${best ? `. Best was ${best}` : ''}`;
+  const sanOf = (ply: number) => numberedSan(tree.nodes[ply]!.fen, tree.nodes[ply + 1]!.move!.san);
+  const engineNote = !wantsLive
+    ? ''
+    : live.error
+      ? 'Engine unavailable'
+      : live.analysis?.lines.length
+        ? `${live.analysis.complete ? '' : 'Thinking · '}depth ${live.analysis.depth}`
+        : 'Thinking…';
+  const ending = status.end === 'checkmate' ? 'Checkmate' : status.end === 'stalemate' ? 'Stalemate' : null;
+  /** What the board shows: the move, then who played it and whether it is on the board yet. */
+  const context = ((): { title: string; detail: string; color?: string } => {
+    if (retry) return { title: retry.tried ? 'Your attempt' : 'Your turn', detail: `Instead of ${sanOf(retry.ply)}` };
+    if (exploring) {
+      const last = node.id === exploring.from ? null : node.move;
+      return {
+        title: last ? `Variation: ${numberedSan(tree.nodes[node.parent!]!.fen, last.san)}` : 'Start of the variation',
+        detail: ending ?? (engineNote || 'Not part of the game'),
+      };
     }
-    if (wantsLive && live.error) return 'Engine unavailable';
-    if (wantsLive && live.analysis?.lines.length)
-      return `${live.analysis.complete ? '' : 'Thinking · '}depth ${live.analysis.depth}`;
-    return wantsLive ? 'Thinking…' : '';
+    if (!about) return { title: 'Starting position', detail: engineNote || 'Before the first move' };
+    const mover = tree.nodes[about.ply]!.fen.split(' ')[1] === 'w' ? 'w' : 'b';
+    return {
+      title: `${sanOf(about.ply)}${move ? `${CLASS_GLYPH[move.class]} ${CLASS_LABEL[move.class]}` : ''}`,
+      detail: [
+        playerLabel(item, mover),
+        about.board === 'before' ? 'before this move' : 'after this move',
+        about.board === 'after' && ending,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+      color: move ? classColor(c, move.class) : undefined,
+    };
   })();
 
-  const next = stepForward(review);
+  const next = stepForward(walk);
+  const previous = stepBack(walk);
   const progress = analysis ? analysisProgress(analysis, moves, first) : 0;
-  const sanOf = (ply: number) => numberedSan(tree.nodes[ply]!.fen, tree.nodes[ply + 1]!.move!.san);
-  const mistakeComparison = analysis && mistake ? storedComparison(analysis, review, mistake.ply) : null;
+  const comparison = analysis && move ? storedComparison(analysis, review, move.ply) : null;
+  const around = aroundStops(stops, walk);
+  const stopIndex = move ? stops.findIndex((m) => m.ply === move.ply) : -1;
 
   // ------------------------------------------------------------ menu
 
@@ -405,7 +445,9 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
           lastMove={node.move}
           arrows={arrows}
           marker={
-            played && node.move && isError(played.class) && !hidden ? { square: node.move.to, kind: 'bad' } : null
+            about?.board === 'after' && move && node.move && isError(move.class) && !retry
+              ? { square: node.move.to, kind: 'bad' }
+              : null
           }
           showCoordinates={settings.showCoordinates}
           animate={settings.animations}
@@ -419,20 +461,20 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
         <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
           {score ? formatScore(score) : '…'}
         </T>
-        <T
-          variant="caption"
-          muted={!played || retry !== null}
-          color={played && !retry ? classColor(c, played.class) : undefined}
-          numberOfLines={1}
-          style={{ flex: 1 }}
-          testID="review-note"
-        >
-          {played && node.move && !retry
-            ? `${sanOf(node.id - 1)}${CLASS_GLYPH[played.class]} · ${note}`
-            : node.move && !exploring && !retry
-              ? `${sanOf(node.id - 1)} · ${note}`
-              : note}
-        </T>
+        <View style={{ flex: 1 }}>
+          <T
+            variant="caption"
+            color={context.color}
+            numberOfLines={1}
+            style={{ fontWeight: '600' }}
+            testID="review-note"
+          >
+            {context.title}
+          </T>
+          <T variant="caption" muted numberOfLines={1} testID="review-context">
+            {context.detail}
+          </T>
+        </View>
         <T variant="caption" muted>
           {status.end ? '' : `${colorName(status.turn)} to move`}
         </T>
@@ -443,7 +485,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
           <T variant="caption" color={c.accent} style={{ flex: 1 }}>
             Exploring a variation
           </T>
-          <Button title="Return to game" compact onPress={() => go(branch)} testID="return-to-game" />
+          <Button title="Return to game" compact onPress={() => navigate(returnToGame(walk))} testID="return-to-game" />
         </View>
       )}
       {(job.running || job.error) && (
@@ -478,12 +520,12 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
           <Segmented<Tab>
             options={[
               { value: 'overview', label: 'Overview' },
-              { value: 'mistakes', label: 'Mistakes' },
+              { value: 'review', label: 'Review' },
               { value: 'moves', label: 'Moves' },
               { value: 'engine', label: 'Engine' },
             ]}
             value={tab}
-            onChange={openTab}
+            onChange={setTab}
             testID="review-tabs"
           />
         </View>
@@ -509,7 +551,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
         {retry ? (
           <RetryPanel
             retry={retry}
-            side={retryReview?.mover ?? mistakeSide}
+            side={retryReview?.mover ?? 'w'}
             comparison={retryCompare.comparison}
             error={retryCompare.error}
             playedUci={moves[retry.ply]!}
@@ -517,33 +559,19 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
             onAgain={() => startRetry(retry.ply)}
             onReveal={() => {
               setRetry({ ...retry, revealed: true });
-              if (!retry.tried) go(retry.ply);
+              if (!retry.tried) navigate(showBefore(walk, retry.ply));
             }}
             onShow={(x, plies) => {
               // Looking further means leaving the exercise; the tried line stays in the tree.
               setRetry(null);
-              showLine(retry.ply)(x, plies);
+              const w = explore(showBefore(walk, retry.ply), retry.ply, uciLine(x).slice(0, 12), plies, 'own');
+              if (w) navigate(w);
             }}
             onDone={() => openMistake(retry.ply)}
             onEngineRetry={() => session?.retry()}
           />
         ) : (
           <>
-            {exploring && gameMove && ideaUci && (
-              <View style={{ marginBottom: space.md }}>
-                {versus ? (
-                  <VersusGame comparison={versusCompare.comparison} running={versusCompare.running} />
-                ) : (
-                  <Button
-                    title="Compare with the game move"
-                    variant="secondary"
-                    compact
-                    onPress={() => setVersus(true)}
-                    testID="compare-game"
-                  />
-                )}
-              </View>
-            )}
             {tab === 'overview' && (
               <OverviewPanel
                 record={record}
@@ -559,60 +587,96 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
                 onSelect={go}
                 onStart={job.start}
                 onMoment={(m) => {
-                  setMistakeSide(m.mover);
-                  setTab('mistakes');
+                  setTab('review');
                   openMistake(m.ply);
                 }}
               />
             )}
-            {tab === 'mistakes' && (
+            {tab === 'review' && exploring && (
               <View style={{ gap: space.md }}>
-                <Segmented<Color>
-                  options={[
-                    { value: 'w', label: names.w },
-                    { value: 'b', label: names.b },
-                  ]}
-                  value={mistakeSide}
-                  onChange={(s) => {
-                    setMistakeSide(s);
-                    const m = mistakesOf(reviews, s)[0];
-                    if (m) openMistake(m.ply);
+                <VariationPanel
+                  tree={tree}
+                  from={exploring.from}
+                  line={line}
+                  reason={exploring.reason}
+                  best={live.analysis?.lines[0]?.moves[0] ?? null}
+                  thinking={!live.analysis?.complete}
+                  ended={status.terminal}
+                  onGoTo={(id) => navigate({ ...walk, review: { ...review, tree: goTo(tree, id) } })}
+                  onPlayBest={() => {
+                    const best = live.analysis?.lines[0]?.moves[0]?.uci;
+                    if (best) follow(tree.current, [best], 1, 'own');
                   }}
-                  testID="mistake-side"
                 />
-                {mistake ? (
-                  <MistakePanel
-                    review={mistake}
-                    comparison={mistakeComparison}
-                    fenBefore={tree.nodes[mistake.ply]!.fen}
-                    san={tree.nodes[mistake.ply + 1]!.move!.san}
-                    own={side === null || mistakeSide === side}
-                    index={mistakeIndex}
-                    total={mistakes.length}
-                    onPrevious={() => openMistake(mistakes[mistakeIndex - 1]!.ply)}
-                    onNext={() => openMistake(mistakes[mistakeIndex + 1]!.ply)}
-                    onRetry={() => startRetry(mistake.ply)}
-                    onShow={showLine(mistake.ply)}
+                {canCompare &&
+                  (versus ? (
+                    <VersusGame comparison={versusCompare.comparison} running={versusCompare.running} />
+                  ) : (
+                    <Button
+                      title="Compare with the game move"
+                      variant="secondary"
+                      compact
+                      onPress={() => setVersus(true)}
+                      testID="compare-game"
+                    />
+                  ))}
+              </View>
+            )}
+            {tab === 'review' && !exploring && (
+              <View style={{ gap: space.md }}>
+                {stops.length > 0 && (
+                  <MistakeNav
+                    position={stopIndex < 0 ? null : stopIndex + 1}
+                    total={stops.length}
+                    onPrevious={around.previous && (() => openMistake(around.previous!.ply))}
+                    onNext={around.next && (() => openMistake(around.next!.ply))}
                   />
-                ) : analysis?.complete ? (
-                  <T muted>No mistakes found for this side.</T>
-                ) : job.running ? (
-                  <T muted>No mistakes found so far. The analysis is still running.</T>
+                )}
+                {move ? (
+                  <MovePanel
+                    key={move.ply}
+                    review={move}
+                    comparison={comparison}
+                    fenBefore={tree.nodes[move.ply]!.fen}
+                    san={tree.nodes[move.ply + 1]!.move!.san}
+                    bestSan={bestSan(move.ply)}
+                    own={side === move.mover}
+                    onBetter={() => {
+                      const better = comparison && (comparison.best ?? comparison.solution);
+                      follow(move.ply, better ? uciLine(better) : [move.best!], 1, 'better');
+                    }}
+                    onWhy={() => {
+                      const played = comparison?.attempt;
+                      follow(move.ply, played ? uciLine(played) : [moves[move.ply]!], 2, 'refutation');
+                    }}
+                    onRetry={() => startRetry(move.ply)}
+                  />
+                ) : analysis || job.running ? (
+                  <T muted>
+                    {about
+                      ? 'This move has not been analyzed yet.'
+                      : `Step through the game with Forward${stops.length ? ', or go to the next mistake' : ''}.`}
+                  </T>
                 ) : (
                   <Button title="Analyze game" onPress={job.start} />
+                )}
+                {analysis?.complete && stops.length === 0 && (
+                  <T muted>{mineOnly ? 'You made no mistakes.' : 'No mistakes by either side.'}</T>
+                )}
+                {side && analysis && (
+                  <SwitchRow title="Only stop at my mistakes" value={mineOnly} onChange={setMineOnly} />
                 )}
               </View>
             )}
             {tab === 'moves' && (
-              <MovesPanel
-                tree={tree}
+              <GameMovesPanel
+                review={review}
+                reviews={reviews}
+                selected={about ? about.ply + 1 : null}
                 onGoTo={go}
-                decorate={(id) => {
-                  if (id > length) return { suffix: '', color: c.textMuted, label: 'explored' };
-                  const r = reviews[id - 1];
-                  return r && isError(r.class)
-                    ? { suffix: CLASS_GLYPH[r.class], color: classColor(c, r.class), label: CLASS_LABEL[r.class] }
-                    : null;
+                onOpenLine={(from, nodes) => {
+                  if (finished) setTab('review');
+                  navigate(openLine(walk, nodes[0]!, from));
                 }}
               />
             )}
@@ -620,7 +684,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
               <EnginePanel
                 analysis={live.analysis}
                 error={live.error}
-                onPlayLine={(ucis) => follow(tree.current, ucis.slice(0, 12), 1)}
+                onPlayLine={(ucis) => follow(tree.current, ucis, 1, 'own')}
                 onDeeper={() => setDeepKeys((k) => [...k, nodeKey])}
                 canDeepen={!deep}
                 arrows={arrowsOn}
@@ -646,29 +710,29 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
         <IconButton
           label="Start"
           glyph="⇤"
-          onPress={() => go(ROOT)}
-          disabled={hidden || node.id === ROOT}
+          onPress={() => navigate(jumpToStart(walk))}
+          disabled={retry !== null || !previous}
           testID="to-start"
         />
         <IconButton
           label="Back"
           glyph="◀"
-          onPress={() => navigate(back(tree))}
-          disabled={hidden || node.id === ROOT}
+          onPress={() => navigate(previous)}
+          disabled={retry !== null || !previous}
           testID="step-back"
         />
         <IconButton
           label="Forward"
           glyph="▶"
-          onPress={() => next !== null && go(next)}
-          disabled={hidden || next === null}
+          onPress={() => navigate(next)}
+          disabled={retry !== null || !next}
           testID="step-forward"
         />
         <IconButton
           label="End"
           glyph="⇥"
-          onPress={() => (exploring ? navigate(toEnd(tree)) : go(length))}
-          disabled={hidden || next === null}
+          onPress={() => navigate(jumpToEnd(walk))}
+          disabled={retry !== null || !next}
           testID="to-end"
         />
         <IconButton label="Flip" glyph="⇅" onPress={() => setOrientation((o) => (o === 'w' ? 'b' : 'w'))} />

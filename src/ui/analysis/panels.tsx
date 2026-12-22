@@ -138,16 +138,7 @@ export function EngineError({ message, onRetry }: { message: string; onRetry: ()
 
 // ------------------------------------------------------------ moves
 
-export function MovesPanel({
-  tree,
-  onGoTo,
-  decorate,
-}: {
-  tree: MoveTree;
-  onGoTo: (id: number) => void;
-  /** Game review: marks for moves of the game. Replaces the puzzle legend. */
-  decorate?: (id: number) => { suffix: string; color: string; label: string } | null;
-}) {
+export function MovesPanel({ tree, onGoTo }: { tree: MoveTree; onGoTo: (id: number) => void }) {
   const c = useColors();
   const tokens = treeTokens(tree);
   return (
@@ -162,16 +153,14 @@ export function MovesPanel({
             );
           }
           const sel = t.id === tree.current;
-          const mark = decorate?.(t.id);
           const color =
-            mark?.color ??
-            (t.tag === 'attempt' ? c.danger : t.tag === 'solution' ? c.success : t.depth ? c.textMuted : c.text);
+            t.tag === 'attempt' ? c.danger : t.tag === 'solution' ? c.success : t.depth ? c.textMuted : c.text;
           return (
             <Pressable
               key={i}
               onPress={() => onGoTo(t.id)}
               accessibilityRole="button"
-              accessibilityLabel={`Go to ${t.text}${t.tag === 'attempt' ? ', your move' : ''}${mark?.label ? `, ${mark.label}` : ''}`}
+              accessibilityLabel={`Go to ${t.text}${t.tag === 'attempt' ? ', your move' : ''}`}
               accessibilityState={{ selected: sel }}
               style={{
                 paddingHorizontal: 5,
@@ -180,27 +169,22 @@ export function MovesPanel({
                 backgroundColor: sel ? c.accentSoft : 'transparent',
               }}
             >
-              <Text style={{ fontSize: 15, fontWeight: t.depth ? '500' : '600', color }}>
-                {t.text}
-                {mark?.suffix}
-              </Text>
+              <Text style={{ fontSize: 15, fontWeight: t.depth ? '500' : '600', color }}>{t.text}</Text>
             </Pressable>
           );
         })}
       </View>
-      {!decorate && (
-        <View style={{ flexDirection: 'row', gap: space.lg, marginTop: space.md }}>
-          <T variant="caption" color={c.success}>
-            Solution
-          </T>
-          <T variant="caption" color={c.danger}>
-            Your attempt
-          </T>
-          <T variant="caption" muted>
-            Explored
-          </T>
-        </View>
-      )}
+      <View style={{ flexDirection: 'row', gap: space.lg, marginTop: space.md }}>
+        <T variant="caption" color={c.success}>
+          Solution
+        </T>
+        <T variant="caption" color={c.danger}>
+          Your attempt
+        </T>
+        <T variant="caption" muted>
+          Explored
+        </T>
+      </View>
     </View>
   );
 }

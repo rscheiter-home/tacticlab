@@ -1,14 +1,17 @@
-import { View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 
 import type { Candidate, Comparison } from '../../domain/analysis/compare';
 import { explain } from '../../domain/analysis/explain';
-import { numberedLine } from '../../domain/analysis/position';
+import type { MoveTree } from '../../domain/analysis/moveTree';
+import { numberedLine, type LineMove } from '../../domain/analysis/position';
 import { colorName, formatScore, opposite, winChance, type WhiteScore } from '../../domain/analysis/score';
-import { CLASS_GLYPH, CLASS_LABEL, type MoveClass } from '../../domain/game/classify';
+import { CLASS_GLYPH, CLASS_LABEL, isError, type MoveClass } from '../../domain/game/classify';
 import { REASON_TEXT } from '../../domain/game/game';
 import { signed } from '../../domain/game/gameRating';
 import type { GameListItem } from '../../domain/game/gameStats';
-import type { GameSummary, MoveReview } from '../../domain/game/review';
+import type { GameSummary, MoveReview, ReviewTree } from '../../domain/game/review';
+import { exploredLines, type ExploreReason } from '../../domain/game/walkthrough';
 import type { GameRecord } from '../../data/gameRepo';
 import type { Color } from '../../domain/puzzle';
 import { useColors } from '../../state/AppContext';
@@ -186,135 +189,360 @@ export function sideNames(g: GameListItem): Record<Color, string> {
   return g.playerColor === 'w' ? { w: 'You', b: 'Computer' } : { w: 'Computer', b: 'You' };
 }
 
-// ------------------------------------------------------------ mistakes
+/** Who played a move, for the line under the board: "Black (you)", or "White (Morphy)" in an imported game. */
+export function playerLabel(g: GameListItem, side: Color): string {
+  const name = sideNames(g)[side];
+  if (g.source === 'import') return name === colorName(side) ? name : `${colorName(side)} (${name})`;
+  return `${colorName(side)} (${name.toLowerCase()})`;
+}
 
-/** One mistake: what was played, what was better, and why. `own`: the explanation speaks to the player. */
-export function MistakePanel({
+// ------------------------------------------------------------ walkthrough
+
+/** Previous and next significant mistake from wherever the user is in the game. */
+export function MistakeNav({
+  position,
+  total,
+  onPrevious,
+  onNext,
+}: {
+  /** 1-based when the move under review is one of the mistakes, otherwise null. */
+  position: number | null;
+  total: number;
+  onPrevious: (() => void) | null;
+  onNext: (() => void) | null;
+}) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+      <Button
+        title="‹ Previous"
+        accessibilityLabel="Previous mistake"
+        variant="secondary"
+        compact
+        onPress={() => onPrevious?.()}
+        disabled={!onPrevious}
+        testID="previous-mistake"
+      />
+      <T variant="caption" muted center style={{ flex: 1 }} testID="mistake-position">
+        {position ? `Mistake ${position} of ${total}` : total === 1 ? '1 mistake' : `${total} mistakes`}
+      </T>
+      <Button
+        title="Next ›"
+        accessibilityLabel="Next mistake"
+        variant="secondary"
+        compact
+        onPress={() => onNext?.()}
+        disabled={!onNext}
+        testID="next-mistake"
+      />
+    </View>
+  );
+}
+
+/** The move under review: its class, what it changed, why, and two ways to look further. */
+export function MovePanel({
   review: m,
   comparison: f,
   fenBefore,
   san,
+  bestSan,
   own,
-  index,
-  total,
-  onPrevious,
-  onNext,
+  onBetter,
+  onWhy,
   onRetry,
-  onShow,
 }: {
   review: MoveReview;
   comparison: Comparison | null;
   fenBefore: string;
   san: string;
+  bestSan: string | null;
+  /** The user played it, so the text says "you". */
   own: boolean;
-  index: number;
-  total: number;
-  onPrevious: () => void;
-  onNext: () => void;
+  onBetter: () => void;
+  onWhy: () => void;
   onRetry: () => void;
-  /** Shows a line on the board, after its first `plies` moves. */
-  onShow: (line: Candidate, plies: number) => void;
 }) {
   const c = useColors();
+  const [details, setDetails] = useState(false);
+  const error = isError(m.class);
   const better = f ? (f.best ?? f.solution) : null;
-  const line = (x: Candidate) =>
-    numberedLine(
-      fenBefore,
-      x.line.slice(0, 8).map((k) => k.san),
-    );
+  const betterSan = better?.move.san ?? bestSan;
+  const reasons = error && f ? explain(f, 'game', own ? 'you' : 'they') : [];
+  const shown = details ? reasons : reasons.slice(0, 2).map((e) => ({ ...e, evidence: null }));
+  const lines = f ? [better, f.attempt].filter((x): x is Candidate => !!x) : [];
   return (
     <View style={{ gap: space.md }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <Button
-          title="Previous"
-          variant="secondary"
-          compact
-          onPress={onPrevious}
-          disabled={index === 0}
-          testID="previous-mistake"
-        />
-        <T variant="caption" muted center style={{ flex: 1 }} testID="mistake-position">
-          {index + 1} of {total}
-        </T>
-        <Button
-          title="Next"
-          variant="secondary"
-          compact
-          onPress={onNext}
-          disabled={index === total - 1}
-          testID="next-mistake"
-        />
-      </View>
       <View>
         <T variant="heading" color={classColor(c, m.class)} testID="mistake-title">
           {numberedSan(fenBefore, san)}
           {CLASS_GLYPH[m.class]} {CLASS_LABEL[m.class]}
         </T>
-        <T variant="caption" muted style={type.tabular}>
+        <T variant="caption" muted style={type.tabular} testID="mistake-change">
           Evaluation {formatScore(m.before)} → {formatScore(m.after)}, from White&apos;s side
-          {m.preliminary ? '. Still being checked.' : f ? ` · depth ${f.depth}` : ''}
+          {m.preliminary ? '. Still being checked.' : ''}
         </T>
       </View>
-      {f ? (
-        <>
-          {own && explain(f, 'game').map((e) => <ExplanationRow key={e.kind} e={e} />)}
-          {better && better.move.uci !== f.attempt?.move.uci && (
-            <LineCard
-              label={`Better was ${better.move.san}`}
-              text={line(better)}
-              score={better.score}
-              onPress={() => onShow(better, 1)}
+      {shown.map((e) => (
+        <ExplanationRow key={e.kind} e={e} />
+      ))}
+      {error && betterSan && betterSan !== san && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }} testID="better-move">
+          <T style={{ flex: 1 }}>
+            Better was <T variant="bodyStrong">{betterSan}</T>
+          </T>
+          <ScoreChip score={better?.score ?? m.before} />
+        </View>
+      )}
+      {error ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {betterSan && betterSan !== san && (
+            <Button
+              title="Explore better move"
+              compact
+              onPress={onBetter}
+              style={{ flexGrow: 1 }}
               testID="show-better"
             />
           )}
-          {f.attempt?.reply && (
-            <LineCard
-              label={`Strongest answer to ${f.attempt.move.san}: ${f.attempt.reply.san}`}
-              text={line(f.attempt)}
-              score={f.attempt.score}
-              onPress={() => onShow(f.attempt!, 2)}
-              testID="show-answer"
+          <Button
+            title={own ? 'See why my move fails' : 'See why it fails'}
+            compact
+            onPress={onWhy}
+            style={{ flexGrow: 1 }}
+            testID="show-answer"
+          />
+        </View>
+      ) : (
+        betterSan &&
+        betterSan !== san &&
+        m.class !== 'best' && (
+          <Button
+            title={`Explore the engine's choice, ${betterSan}`}
+            variant="secondary"
+            compact
+            onPress={onBetter}
+            testID="show-better"
+          />
+        )
+      )}
+      {details &&
+        lines.map((x) => (
+          <View key={x.move.uci} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
+            <ScoreChip score={x.score} />
+            <T variant="caption" style={{ flex: 1 }}>
+              {numberedLine(
+                fenBefore,
+                x.line.slice(0, 8).map((k) => k.san),
+              )}
+            </T>
+          </View>
+        ))}
+      {error && (
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+          <TextAction title="Retry this position" onPress={onRetry} disabled={!m.best} testID="retry-mistake" />
+          {lines.length > 0 && (
+            <TextAction
+              title={details ? 'Hide engine lines' : 'Show engine lines'}
+              onPress={() => setDetails(!details)}
+              testID="toggle-lines"
             />
           )}
-        </>
-      ) : (
-        <T muted>The second, deeper check of this move has not finished yet.</T>
+        </View>
       )}
-      <Button title="Retry this position" onPress={onRetry} disabled={!m.best} testID="retry-mistake" />
     </View>
   );
 }
 
-function LineCard({
-  label,
-  text,
-  score,
+function TextAction({
+  title,
   onPress,
+  disabled,
   testID,
 }: {
-  label: string;
-  text: string;
-  score: WhiteScore;
+  title: string;
   onPress: () => void;
+  disabled?: boolean;
   testID?: string;
 }) {
+  const c = useColors();
   return (
-    <Card
+    <Pressable
       onPress={onPress}
-      accessibilityLabel={`${label}. Show on the board`}
+      disabled={disabled}
+      accessibilityRole="button"
       testID={testID}
-      style={{ padding: space.md }}
+      hitSlop={8}
+      style={({ pressed }) => ({ paddingVertical: space.sm, opacity: disabled ? 0.4 : pressed ? 0.6 : 1 })}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <T variant="bodyStrong" style={{ flex: 1 }}>
-          {label}
-        </T>
-        <ScoreChip score={score} />
-      </View>
-      <T variant="caption" muted style={{ marginTop: 4 }}>
-        {text}
+      <T variant="caption" color={c.accent}>
+        {title}
       </T>
-    </Card>
+    </Pressable>
+  );
+}
+
+// ------------------------------------------------------------ variation
+
+/** The line being explored: replaces the text about the game move until the user returns. */
+export function VariationPanel({
+  tree,
+  from,
+  line,
+  reason,
+  best,
+  thinking,
+  ended,
+  onGoTo,
+  onPlayBest,
+}: {
+  tree: MoveTree;
+  from: number;
+  line: number[];
+  reason: ExploreReason;
+  /** The engine's first choice in the position on the board. */
+  best: LineMove | null;
+  thinking: boolean;
+  ended: boolean;
+  onGoTo: (id: number) => void;
+  onPlayBest: () => void;
+}) {
+  const c = useColors();
+  const turn = colorName(tree.nodes[tree.current]!.fen.split(' ')[1] === 'w' ? 'w' : 'b');
+  const title = { better: 'The better move', refutation: 'Why the move fails', own: 'Your variation' }[reason];
+  return (
+    <View style={{ gap: space.md }} testID="variation-panel">
+      <View>
+        <T variant="heading">{title}</T>
+        <T variant="caption" muted>
+          Step through with Back and Forward, or play any move on the board.
+        </T>
+      </View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 2 }}>
+        {line.map((id, i) => {
+          const n = tree.nodes[id]!;
+          const parent = tree.nodes[n.parent ?? from]!;
+          const white = parent.fen.split(' ')[1] === 'w';
+          return (
+            <MoveChip
+              key={id}
+              text={i === 0 || white ? numberedSan(parent.fen, n.move!.san) : n.move!.san}
+              selected={id === tree.current}
+              onPress={() => onGoTo(id)}
+              color={c.text}
+            />
+          );
+        })}
+      </View>
+      {!ended && (
+        <Button
+          title={best ? `Play ${turn}'s best move, ${best.san}` : `Finding ${turn}'s best move…`}
+          variant="secondary"
+          compact
+          onPress={onPlayBest}
+          disabled={!best || thinking}
+          testID="play-best"
+        />
+      )}
+    </View>
+  );
+}
+
+function MoveChip({
+  text,
+  selected,
+  onPress,
+  color,
+  label,
+}: {
+  text: string;
+  selected: boolean;
+  onPress: () => void;
+  color: string;
+  label?: string;
+}) {
+  const c = useColors();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Go to ${text}${label ? `, ${label}` : ''}`}
+      accessibilityState={{ selected }}
+      style={{
+        paddingHorizontal: 5,
+        paddingVertical: 6,
+        borderRadius: 6,
+        backgroundColor: selected ? c.accentSoft : 'transparent',
+      }}
+    >
+      <Text style={{ fontSize: 15, fontWeight: '600', color }}>{text}</Text>
+    </Pressable>
+  );
+}
+
+// ------------------------------------------------------------ moves
+
+/** The game's moves only. Explored lines are listed separately, and only on request. */
+export function GameMovesPanel({
+  review,
+  reviews,
+  selected,
+  onGoTo,
+  onOpenLine,
+}: {
+  review: ReviewTree;
+  reviews: (MoveReview | null)[];
+  /** Node of the move under review, or null in a variation. */
+  selected: number | null;
+  onGoTo: (id: number) => void;
+  onOpenLine: (from: number, nodes: number[]) => void;
+}) {
+  const c = useColors();
+  const [open, setOpen] = useState(false);
+  const { tree, length } = review;
+  const lines = useMemo(() => exploredLines(review), [review]);
+  return (
+    <View style={{ gap: space.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 2 }} testID="game-moves">
+        {tree.nodes.slice(1, length + 1).map((n, i) => {
+          const before = tree.nodes[i]!.fen;
+          const r = reviews[i];
+          const mark = r && isError(r.class) ? r.class : null;
+          const san = n.move!.san;
+          return (
+            <MoveChip
+              key={n.id}
+              text={`${i === 0 || before.split(' ')[1] === 'w' ? numberedSan(before, san) : san}${mark ? CLASS_GLYPH[mark] : ''}`}
+              selected={n.id === selected}
+              onPress={() => onGoTo(n.id)}
+              color={mark ? classColor(c, mark) : c.text}
+              label={mark ? CLASS_LABEL[mark] : undefined}
+            />
+          );
+        })}
+      </View>
+      {lines.length > 0 && (
+        <View>
+          <TextAction
+            title={`${open ? 'Hide' : 'Show'} ${lines.length} explored ${lines.length === 1 ? 'line' : 'lines'}`}
+            onPress={() => setOpen(!open)}
+            testID="toggle-explored"
+          />
+          {open &&
+            lines.map((l, i) => (
+              <View key={l.nodes.at(-1)}>
+                {i > 0 && <Divider />}
+                <Row
+                  title={numberedLine(
+                    tree.nodes[l.from]!.fen,
+                    l.nodes.slice(0, 6).map((id) => tree.nodes[id]!.move!.san),
+                  )}
+                  onPress={() => onOpenLine(l.from, l.nodes)}
+                  testID={`explored-${i}`}
+                />
+              </View>
+            ))}
+        </View>
+      )}
+    </View>
   );
 }
 
