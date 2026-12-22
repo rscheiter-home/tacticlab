@@ -172,6 +172,12 @@ Not checked by hand: the bar during a game against the computer, comparing a wro
 
 Reported by the owner after using the review on the iPhone 17: with the switch on, Forward still went move by move. It had only filtered Previous and Next. Forward and Back now follow it. **14 suites, 224 tests passed**; walked through forward to the end and one step back on the simulator, and with the switch off.
 
+## Release checks for 1.1.0 (2026-12-22)
+
+By hand in Expo Go: comparing a wrong puzzle move as Black, the evaluation bar in an assisted game as Black, and on an iPhone SE (3rd generation) simulator the review and Retry with a weak move. On the SE the two mistake actions need a short scroll. The owner used the review on a physical iPhone 17 before the release.
+
+Not tested: 1.1.0 on Android, VoiceOver.
+
 ## Independent code review
 
 A separate review agent read the core logic (solving, trainer, repositories, controller, session and Rush screens, import) on 2026-12-17. It found no SQL injection and no transaction nesting, and confirmed five bugs, all now fixed with regression tests where testable:

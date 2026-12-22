@@ -97,3 +97,11 @@ Subtitle: `Offline tactics and games`. Add after "Adaptive training" in the desc
 - Import and export games as PGN
 
 Replace the rating sentence with: "The puzzle and gameplay ratings are training estimates, not Chess.com, Lichess or FIDE ratings."
+
+## Version 1.1.0 (build 6)
+
+**What's New**
+
+Game review is now one clear walkthrough. Step through your game, jump from mistake to mistake, explore the better move or see why yours failed, then return to exactly where you were.
+
+Evaluations are now shown from your side: plus means you are better, whichever color you play. Prefer the traditional view? Switch to White's side in Settings.
