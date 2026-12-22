@@ -8,6 +8,7 @@ import type { GameRecord } from '../data/gameRepo';
 import type { Candidate } from '../domain/analysis/compare';
 import { currentNode, goTo, play, ROOT } from '../domain/analysis/moveTree';
 import { positionStatus } from '../domain/analysis/position';
+import { evalView } from '../domain/analysis/perspective';
 import { colorName, formatScore } from '../domain/analysis/score';
 import { CLASS_GLYPH, CLASS_LABEL, isError } from '../domain/game/classify';
 import {
@@ -131,15 +132,17 @@ export default function GameReviewScreen() {
 const GREEN = 'rgba(46, 138, 85, 0.85)';
 const RED = 'rgba(200, 60, 50, 0.85)';
 
-function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
+function Review({ record: loaded, stored, analyze }: Loaded & { analyze: boolean }) {
   const { games, settings, colors: c, analysisCache, bumpData } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
   const boardSize = Math.floor(Math.min(width - 32, height * 0.44, 560) / 8) * 8;
+  const [side, setSide] = useState(loaded.item.playerColor);
+  const record = useMemo(() => ({ ...loaded, item: { ...loaded.item, playerColor: side } }), [loaded, side]);
   const { item, moves } = record;
+  const view = evalView(settings.evalPerspective, side);
   const finished = item.finishedAt !== null;
-  const side = item.playerColor;
   const first = useMemo(() => firstMover(record.initialFen), [record.initialFen]);
 
   const [session, setSession] = useState<EngineSession | null>(null);
@@ -435,7 +438,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
       </View>
 
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-        <EvalBar score={score} height={boardSize} orientation={orientation} animate={settings.animations} />
+        <EvalBar score={score} view={view} height={boardSize} orientation={orientation} animate={settings.animations} />
         <Board
           fen={node.fen}
           orientation={orientation}
@@ -459,9 +462,14 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
       </View>
 
       <View style={styles.statusRow}>
-        <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
-          {score ? formatScore(score) : '…'}
-        </T>
+        <View>
+          <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
+            {score ? formatScore(score, view.color) : '…'}
+          </T>
+          <T variant="caption" muted style={{ fontSize: 11 }} testID="eval-view">
+            {view.label}
+          </T>
+        </View>
         <View style={{ flex: 1 }}>
           <T
             variant="caption"
@@ -552,6 +560,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
         {retry ? (
           <RetryPanel
             retry={retry}
+            view={view}
             side={retryReview?.mover ?? 'w'}
             comparison={retryCompare.comparison}
             error={retryCompare.error}
@@ -576,6 +585,12 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
             {tab === 'overview' && (
               <OverviewPanel
                 record={record}
+                view={view}
+                onReader={(s) => {
+                  setSide(s);
+                  setOrientation(s ?? 'w');
+                  void games.repo.setImportedSide(item.id, s).then(bumpData);
+                }}
                 scores={scores}
                 marks={moments.map((m) => ({ node: m.ply + 1, color: classColor(c, m.class) }))}
                 current={exploring ? null : node.id}
@@ -610,7 +625,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
                 />
                 {canCompare &&
                   (versus ? (
-                    <VersusGame comparison={versusCompare.comparison} running={versusCompare.running} />
+                    <VersusGame comparison={versusCompare.comparison} view={view} running={versusCompare.running} />
                   ) : (
                     <Button
                       title="Compare with the game move"
@@ -636,6 +651,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
                   <MovePanel
                     key={move.ply}
                     review={move}
+                    view={view}
                     comparison={comparison}
                     fenBefore={tree.nodes[move.ply]!.fen}
                     san={tree.nodes[move.ply + 1]!.move!.san}
@@ -683,6 +699,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
             {tab === 'engine' && (
               <EnginePanel
                 analysis={live.analysis}
+                view={view}
                 error={live.error}
                 onPlayLine={(ucis) => follow(tree.current, ucis, 1, 'own')}
                 onDeeper={() => setDeepKeys((k) => [...k, nodeKey])}

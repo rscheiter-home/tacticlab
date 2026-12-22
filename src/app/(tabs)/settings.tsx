@@ -10,6 +10,7 @@ import { Alert, Pressable, View } from 'react-native';
 import { APP_NAME, SOURCE_URL } from '../../config';
 import { DATASET_INFO } from '../../data/datasetInfo';
 import { ImportError } from '../../domain/exportFormat';
+import type { EvalPerspective } from '../../domain/analysis/perspective';
 import { STARTING_LEVELS } from '../../domain/rating';
 import { localDay } from '../../domain/stats';
 import type { Appearance, BoardThemeKey } from '../../domain/settings';
@@ -226,6 +227,22 @@ export default function SettingsScreen() {
           onChange={(v) => updateSettings({ animations: v })}
         />
       </Card>
+
+      <SectionTitle>Evaluations</SectionTitle>
+      <Segmented<EvalPerspective>
+        options={[
+          { value: 'player', label: 'My side' },
+          { value: 'white', label: "White's side" },
+        ]}
+        value={settings.evalPerspective}
+        onChange={(evalPerspective) => updateSettings({ evalPerspective })}
+        testID="eval-perspective"
+      />
+      <T variant="caption" muted style={{ marginTop: space.sm }}>
+        {settings.evalPerspective === 'player'
+          ? 'Plus means you are better, whichever color you play.'
+          : 'Traditional: plus means White is better, also when you play Black.'}
+      </T>
 
       <SectionTitle>Training</SectionTitle>
       <T variant="caption" muted style={{ marginBottom: space.sm }}>

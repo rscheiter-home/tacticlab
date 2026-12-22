@@ -5,6 +5,7 @@ import type { Candidate, Comparison } from '../../domain/analysis/compare';
 import { explain } from '../../domain/analysis/explain';
 import type { MoveTree } from '../../domain/analysis/moveTree';
 import { numberedLine, type LineMove } from '../../domain/analysis/position';
+import { alreadyWorse, standing, type EvalView } from '../../domain/analysis/perspective';
 import { colorName, formatScore, opposite, winChance, type WhiteScore } from '../../domain/analysis/score';
 import { CLASS_GLYPH, CLASS_LABEL, isError, type MoveClass } from '../../domain/game/classify';
 import { REASON_TEXT } from '../../domain/game/game';
@@ -16,7 +17,7 @@ import type { GameRecord } from '../../data/gameRepo';
 import type { Color } from '../../domain/puzzle';
 import { useColors } from '../../state/AppContext';
 import { EngineError, ExplanationRow, ScoreChip } from '../analysis/panels';
-import { Button, Card, Divider, Row, T } from '../components';
+import { Button, Card, Divider, Row, Segmented, T } from '../components';
 import { space, type, type Palette } from '../theme';
 import { EvalGraph, type GraphMark } from './EvalGraph';
 import { gameSubtitle, gameTitle, outcomeColors, resultText } from './format';
@@ -41,6 +42,7 @@ const ROWS: MoveClass[] = ['best', 'excellent', 'good', 'inaccuracy', 'mistake',
 
 export function OverviewPanel({
   record,
+  view,
   scores,
   marks,
   current,
@@ -53,8 +55,10 @@ export function OverviewPanel({
   onSelect,
   onStart,
   onMoment,
+  onReader,
 }: {
   record: GameRecord;
+  view: EvalView;
   scores: (WhiteScore | null)[];
   marks: GraphMark[];
   current: number | null;
@@ -67,6 +71,8 @@ export function OverviewPanel({
   onSelect: (node: number) => void;
   onStart: () => void;
   onMoment: (m: MoveReview) => void;
+  /** Imported games only: changes the side the game is reviewed from. */
+  onReader: (side: Color | null) => void;
 }) {
   const c = useColors();
   const g = record.item;
@@ -99,11 +105,32 @@ export function OverviewPanel({
         )}
       </View>
 
+      {g.source === 'import' && (
+        <View style={{ gap: space.xs }}>
+          <T variant="caption" muted>
+            Review this game as
+          </T>
+          <Segmented<Color | 'none'>
+            options={[
+              { value: 'w', label: 'White' },
+              { value: 'b', label: 'Black' },
+              { value: 'none', label: 'No side' },
+            ]}
+            value={g.playerColor ?? 'none'}
+            onChange={(v) => onReader(v === 'none' ? null : v)}
+            testID="review-side"
+          />
+        </View>
+      )}
+
       {hasAnalysis || running ? (
         <View>
-          <EvalGraph scores={scores} marks={marks} current={current} onSelect={onSelect} />
+          <EvalGraph scores={scores} view={view.color} marks={marks} current={current} onSelect={onSelect} />
           <T variant="caption" muted style={{ fontSize: 11, marginTop: 4 }}>
-            White above the line, Black below. A blue edge marks a forced mate. Tap or drag to move.
+            {view.color === view.reader
+              ? 'Above the line you are better, below your opponent is.'
+              : 'Above the line White is better, below Black is.'}{' '}
+            A blue edge marks a forced mate. Tap or drag to move.
           </T>
         </View>
       ) : (
@@ -165,7 +192,7 @@ export function OverviewPanel({
                 testID={`moment-${i}`}
                 right={
                   <T variant="caption" muted style={type.tabular}>
-                    {formatScore(m.before)} → {formatScore(m.after)}
+                    {formatScore(m.before, view.color)} → {formatScore(m.after, view.color)}
                   </T>
                 }
               />
@@ -239,9 +266,15 @@ export function MistakeNav({
   );
 }
 
+const afterText = (s: WhiteScore, view: EvalView): string => {
+  const text = standing(s, view.reader);
+  return text === 'about equal' ? 'After it, the game is about equal.' : `After it, ${text}.`;
+};
+
 /** The move named under the board: what it changed, why, and two ways to look further. */
 export function MovePanel({
   review: m,
+  view,
   comparison: f,
   fenBefore,
   san,
@@ -252,6 +285,7 @@ export function MovePanel({
   onRetry,
 }: {
   review: MoveReview;
+  view: EvalView;
   comparison: Comparison | null;
   fenBefore: string;
   san: string;
@@ -264,17 +298,20 @@ export function MovePanel({
 }) {
   const [details, setDetails] = useState(false);
   const error = isError(m.class);
+  /** Move quality and position are separate: a sound move can leave a bad position. */
+  const sound = error ? null : alreadyWorse(m.before, m.after, m.mover, view.reader);
   const better = f ? (f.best ?? f.solution) : null;
   const betterSan = better?.move.san ?? bestSan;
-  const reasons = error && f ? explain(f, 'game', own ? 'you' : 'they') : [];
+  const reasons = error && f ? explain(f, { context: 'game', voice: own ? 'you' : 'they', view: view.color }) : [];
   const shown = details ? reasons : reasons.slice(0, 1).map((e) => ({ ...e, evidence: null }));
   const lines = f ? [better, f.attempt].filter((x): x is Candidate => !!x) : [];
   return (
     <View style={{ gap: space.sm }}>
       <T variant="caption" muted style={type.tabular} testID="mistake-change">
-        Evaluation {formatScore(m.before)} → {formatScore(m.after)}, from White&apos;s side
-        {m.preliminary ? '. Still being checked.' : ''}
+        Position {formatScore(m.before, view.color)} → {formatScore(m.after, view.color)}. {afterText(m.after, view)}
+        {m.preliminary ? ' Still being checked.' : ''}
       </T>
+      {sound && <T testID="already-worse">{`${CLASS_LABEL[m.class]}. ${sound}`}</T>}
       {shown.map((e) => (
         <ExplanationRow key={e.kind} e={e} />
       ))}
@@ -283,7 +320,7 @@ export function MovePanel({
           <T style={{ flex: 1 }}>
             Better was <T variant="bodyStrong">{betterSan}</T>
           </T>
-          <ScoreChip score={better?.score ?? m.before} />
+          <ScoreChip score={better?.score ?? m.before} view={view} />
         </View>
       )}
       {error ? (
@@ -321,7 +358,7 @@ export function MovePanel({
       {details &&
         lines.map((x) => (
           <View key={x.move.uci} style={{ flexDirection: 'row', gap: space.sm, alignItems: 'center' }}>
-            <ScoreChip score={x.score} />
+            <ScoreChip score={x.score} view={view} />
             <T variant="caption" style={{ flex: 1 }}>
               {numberedLine(
                 fenBefore,
@@ -548,6 +585,7 @@ export interface RetryState {
 
 export function RetryPanel({
   retry,
+  view,
   side,
   comparison: f,
   error,
@@ -560,6 +598,7 @@ export function RetryPanel({
   onEngineRetry,
 }: {
   retry: RetryState;
+  view: EvalView;
   side: Color;
   comparison: Comparison | null;
   error: string | null;
@@ -606,7 +645,7 @@ export function RetryPanel({
           </T>
           <T variant="caption" muted style={{ marginTop: 2 }}>
             {retry.tried === playedUci ? 'This is the move from the game. ' : ''}
-            Evaluation {formatScore(mine.score)}
+            Position {formatScore(mine.score, view.color)}: {standing(mine.score, view.reader)}
             {mine.reply ? `. ${colorName(opposite(side))}'s strongest answer is ${mine.reply.san}.` : '.'}
           </T>
           {mine.reply && (
@@ -646,7 +685,15 @@ export function RetryPanel({
 // ------------------------------------------------------------ variation against the game
 
 /** The first move of the variation against the move played in the game, from one search at equal depth. */
-export function VersusGame({ comparison: f, running }: { comparison: Comparison | null; running: boolean }) {
+export function VersusGame({
+  comparison: f,
+  view,
+  running,
+}: {
+  comparison: Comparison | null;
+  view: EvalView;
+  running: boolean;
+}) {
   const c = useColors();
   if (!f?.attempt) return <T muted>{running ? 'Comparing both moves…' : 'No comparison available.'}</T>;
   const diff = winChance(f.attempt.score, f.player) - winChance(f.solution.score, f.player);
@@ -671,7 +718,7 @@ export function VersusGame({ comparison: f, running }: { comparison: Comparison 
             {x.move.san}
             {x.reply ? <T variant="caption" muted>{`  answer ${x.reply.san}`}</T> : null}
           </T>
-          <ScoreChip score={x.score} />
+          <ScoreChip score={x.score} view={view} />
         </View>
       ))}
       <T variant="caption" muted style={{ marginTop: space.xs }}>

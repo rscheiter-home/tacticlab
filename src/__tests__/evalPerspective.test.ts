@@ -3,6 +3,7 @@ import { Chess } from 'chess.js';
 import { buildComparison } from '../domain/analysis/compare';
 import { explain } from '../domain/analysis/explain';
 import { playLine } from '../domain/analysis/position';
+import { alreadyWorse, evalView, standing } from '../domain/analysis/perspective';
 import { formatScore, type WhiteScore } from '../domain/analysis/score';
 import { classify, moveLoss } from '../domain/game/classify';
 import { Analyzer, type AnalysisCache, type CacheEntry } from '../engine/Analyzer';
@@ -26,19 +27,22 @@ const comparison = () =>
   })!;
 
 describe('evaluation perspective in game review', () => {
-  it('quotes the same number in the explanation as on the board when Black moved', () => {
+  it.each([
+    ['player', '+0.62', '-0.62'],
+    ['white', '-0.62', '+0.62'],
+  ] as const)('quotes the same number in the explanation as on the board (%s)', (perspective, shown, never) => {
     const f = comparison();
-    const text = explain(f, 'game')
+    const view = evalView(perspective, 'b').color;
+    const text = explain(f, { context: 'game', view })
       .map((e) => e.text)
       .join(' ');
-    expect(formatScore(f.attempt!.score)).toBe('-0.62');
-    expect(text).toContain('-0.62');
-    expect(text).not.toContain('+0.62');
-    expect(text).not.toContain('+3.00');
+    expect(formatScore(f.attempt!.score, view)).toBe(shown);
+    expect(text).toContain(shown);
+    expect(text).not.toContain(never);
   });
 
   it('speaks about the side, not "you", when the opponent made the mistake', () => {
-    const text = explain(comparison(), 'game', 'they')
+    const text = explain(comparison(), { context: 'game', voice: 'they', view: 'w' })
       .map((e) => e.text)
       .join(' ');
     expect(text).not.toMatch(/\byour?\b/i);
@@ -54,16 +58,19 @@ describe('evaluation perspective in game review', () => {
       complete: true,
       trustedDepth: 14,
     })!;
-    const kind = (voice: 'you' | 'they') => explain(queen, 'game', voice).find((e) => e.kind === 'materialLoss')!.text;
+    const kind = (voice: 'you' | 'they') =>
+      explain(queen, { context: 'game', voice, view: 'b' }).find((e) => e.kind === 'materialLoss')!.text;
     expect(kind('they')).toContain('Black loses the queen');
     expect(kind('you')).toContain('you lose your queen');
   });
 
-  it("keeps the player's perspective, labelled, in puzzle analysis", () => {
-    const text = explain(comparison())
-      .map((e) => e.text)
-      .join(' ');
-    expect(text).toContain('from +3.00 to +0.62 for you');
+  it('follows the setting in puzzle analysis, and says whose numbers they are', () => {
+    const text = (view: 'w' | 'b') =>
+      explain(comparison(), { view })
+        .map((e) => e.text)
+        .join(' ');
+    expect(text('b')).toContain('from +3.00 to +0.62 for you');
+    expect(text('w')).toContain("from -3.00 to -0.62, White's view");
   });
 
   it("judges quality from the mover's side while showing White's score", () => {
@@ -71,6 +78,46 @@ describe('evaluation perspective in game review', () => {
     expect(classify(best, played, 'b', false)).toBe('mistake');
     expect(moveLoss(best, played, 'b')).toBeGreaterThan(0);
     expect(moveLoss(best, played, 'w')).toBe(0);
+  });
+});
+
+describe('displayed perspective', () => {
+  const mateForBlack: WhiteScore = { kind: 'mate', winner: 'b', moves: 3 };
+
+  it("shows a plus when the player is better, or White's score on request", () => {
+    expect(formatScore(cp(-120), evalView('player', 'b').color)).toBe('+1.20');
+    expect(formatScore(cp(-120), evalView('player', 'w').color)).toBe('-1.20');
+    expect(formatScore(cp(-120), evalView('white', 'b').color)).toBe('-1.20');
+    expect(formatScore(mateForBlack, evalView('player', 'b').color)).toBe('M3');
+    expect(formatScore(mateForBlack, evalView('white', 'b').color)).toBe('-M3');
+  });
+
+  it("uses White's view when no side is selected, and labels the numbers", () => {
+    expect(evalView('player', null)).toEqual({ color: 'w', reader: null, label: "White's view" });
+    expect(evalView('player', 'b').label).toBe('for you');
+    expect(evalView('white', 'b')).toEqual({ color: 'w', reader: 'b', label: "White's view" });
+  });
+
+  it('describes the position in words that do not depend on the sign shown', () => {
+    expect(standing(cp(-120), 'b')).toBe('you are slightly better');
+    expect(standing(cp(305), 'b')).toBe('you are losing');
+    expect(standing(cp(-200), null)).toBe('Black is clearly better');
+    expect(standing(cp(200), null)).toBe('White is clearly better');
+    expect(standing(cp(10), 'w')).toBe('about equal');
+    expect(standing(mateForBlack, null)).toBe('Black is winning');
+    expect(standing({ kind: 'mate', winner: 'b', moves: 0 }, 'w')).toBe('you lost');
+    expect(standing({ kind: 'mate', winner: 'b', moves: 0 }, null)).toBe('Black won');
+  });
+
+  it('separates a good move from a bad position', () => {
+    // Black is lost and plays the best move: the class is "best", the evaluation stays negative.
+    const [before, after] = [cp(420), cp(430)];
+    expect(classify(before, after, 'b', true)).toBe('best');
+    expect(formatScore(after, evalView('player', 'b').color)).toBe('-4.30');
+    expect(alreadyWorse(before, after, 'b', 'b')).toBe('You were already losing before this move.');
+    expect(alreadyWorse(before, after, 'b', 'w')).toBe('Black was already losing before this move.');
+    expect(alreadyWorse(cp(0), cp(10), 'b', 'b')).toBeNull();
+    expect(alreadyWorse(before, after, 'w', 'w')).toBeNull();
   });
 });
 

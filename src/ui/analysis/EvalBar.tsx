@@ -3,17 +3,21 @@ import { View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import type { Color } from '../../domain/puzzle';
+import type { EvalView } from '../../domain/analysis/perspective';
 import { formatScore, winChance, type WhiteScore } from '../../domain/analysis/score';
 import { useColors } from '../../state/AppContext';
 
-/** Vertical bar: the light part is White's share, sized by winning chances. White is at the player's end when the board is. */
+/** Vertical bar: the light part is White's share, sized by winning chances, at White's end of the board.
+ * The user's share therefore grows from their own side in either perspective; `view` only decides the number read aloud. */
 export function EvalBar({
   score,
+  view,
   height,
   orientation,
   animate,
 }: {
   score: WhiteScore | null;
+  view: EvalView;
   height: number;
   orientation: Color;
   animate: boolean;
@@ -30,7 +34,7 @@ export function EvalBar({
       accessible
       accessibilityRole="image"
       accessibilityLabel={
-        score ? `Evaluation bar, ${formatScore(score)} from White's side` : 'Evaluation bar, no result yet'
+        score ? `Evaluation bar, ${formatScore(score, view.color)}, ${view.label}` : 'Evaluation bar, no result yet'
       }
       style={{
         width: 12,

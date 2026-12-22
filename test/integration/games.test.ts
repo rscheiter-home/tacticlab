@@ -205,11 +205,19 @@ describe('game storage and rating', () => {
     expect(new Date(r.item.startedAt).getFullYear()).toBe(2024);
     expect((await games.player()).ratedGames).toBe(0);
     expect(await repo.loadGame(id!)).toBeNull(); // cannot be played on
+    await repo.setImportedSide(id!, null);
+    expect((await repo.record(id!))!.item.playerColor).toBeNull();
+    await repo.setImportedSide(id!, 'w');
+    const asWhite = (await repo.record(id!))!;
+    expect(asWhite.item.playerColor).toBe('w');
+    expect(asWhite.moves).toEqual(r.moves);
     const text = await games.exportPgn(r);
     expect(text).toContain('[White "Ann"]');
     expect(games.previewPgn(text).games[0]!.moves).toHaveLength(3);
     const own = await games.start(FRIENDLY);
     await games.save(resign(moves(own, 'e2e4 e7e5'), 'w', 9));
+    await repo.setImportedSide(own.id, 'b'); // only imported games can change sides
+    expect((await repo.record(own.id))!.item.playerColor).toBe('w');
     const pgn = await games.exportPgn((await repo.record(own.id))!);
     expect(pgn).toContain('[Black "Computer (1200)"]');
     expect(pgn).toContain('0-1');

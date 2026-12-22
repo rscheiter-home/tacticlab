@@ -1,6 +1,7 @@
 import { Chess, type PieceSymbol } from 'chess.js';
 
 import { allowsMate, type Candidate, type Comparison } from './compare';
+import type { Color } from '../puzzle';
 import { PIECE_NAME, PIECE_VALUE, type MaterialChange } from './material';
 import { numberedLine } from './position';
 import { colorName, cpFor, formatScore, matesFor, opposite, winChance, type WhiteScore } from './score';
@@ -99,13 +100,16 @@ function evidence(fen: string, c: Candidate, plies: number): string {
 }
 
 /**
- * `context` changes wording and perspective. In a puzzle the reference is the
- * puzzle's move and scores are the player's, labelled "for you". In a game the
- * reference is the engine's recommendation and scores are White's, like every
- * other number in the review, so one position never shows two signs.
+ * `context` changes the wording: in a puzzle the reference is the puzzle's
+ * move, in a game the engine's recommendation.
+ * `view` is the side whose scores are quoted. It must be the one used for the
+ * board on the same screen, so one position never shows two signs.
  * `voice` is 'they' for a move the user did not play.
  */
-export function explain(f: Comparison, context: 'puzzle' | 'game' = 'puzzle', voice: Voice = 'you'): Explanation[] {
+export function explain(
+  f: Comparison,
+  { context = 'puzzle', voice = 'you', view }: { context?: 'puzzle' | 'game'; voice?: Voice; view: Color },
+): Explanation[] {
   const game = context === 'game';
   const { fen, player, attempt: a, solution: s, best } = f;
   const out: Explanation[] = [];
@@ -114,8 +118,8 @@ export function explain(f: Comparison, context: 'puzzle' | 'game' = 'puzzle', vo
   const them = colorName(opposite(player));
   const you = voice === 'you' ? 'you' : colorName(player);
   const You = voice === 'you' ? 'You' : you;
-  const value = (x: WhiteScore) => formatScore(x, game ? 'w' : player);
-  const forYou = game ? '' : ' for you';
+  const value = (x: WhiteScore) => formatScore(x, view);
+  const forYou = game ? '' : view === player ? ' for you' : `, ${colorName(view)}'s view`;
   const solMate = matesFor(s.score, player);
   const solGain = describeMaterial(s.material, voice);
 
@@ -250,4 +254,4 @@ export function explain(f: Comparison, context: 'puzzle' | 'game' = 'puzzle', vo
   return out;
 }
 
-export const ruleExplainer: Explainer = { explain: (f) => explain(f) };
+export const ruleExplainer: Explainer = { explain: (f) => explain(f, { view: f.player }) };

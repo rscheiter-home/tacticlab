@@ -39,10 +39,10 @@ describe('scores', () => {
     expect(toWhite({ kind: 'mate', value: 0 }, 'w')).toEqual({ kind: 'mate', winner: 'b', moves: 0 });
   });
   it('formats for either side', () => {
-    expect(formatScore(cp(135))).toBe('+1.35');
+    expect(formatScore(cp(135), 'w')).toBe('+1.35');
     expect(formatScore(cp(135), 'b')).toBe('-1.35');
-    expect(formatScore(cp(0))).toBe('0.00');
-    expect(formatScore({ kind: 'mate', winner: 'b', moves: 3 })).toBe('-M3');
+    expect(formatScore(cp(0), 'w')).toBe('0.00');
+    expect(formatScore({ kind: 'mate', winner: 'b', moves: 3 }, 'w')).toBe('-M3');
     expect(formatScore({ kind: 'mate', winner: 'b', moves: 3 }, 'b')).toBe('M3');
   });
   it('orders mates above any centipawns, faster first', () => {
@@ -204,10 +204,10 @@ describe('comparison and explanations', () => {
     ])!;
     expect(c.verdict).toBe('muchWeaker');
     expect(c.attempt!.reply!.san).toBe('Rxd5');
-    const loss = explain(c).find((e) => e.kind === 'materialLoss')!;
+    const loss = explain(c, { view: c.player }).find((e) => e.kind === 'materialLoss')!;
     expect(loss.text).toBe("After Qxd5, Black's best reply is Rxd5, and you lose your queen for a pawn.");
     expect(loss.evidence).toContain('1. Qxd5 Rxd5');
-    expect(explain(c).some((e) => e.kind === 'advantageLost')).toBe(true);
+    expect(explain(c, { view: c.player }).some((e) => e.kind === 'advantageLost')).toBe(true);
   });
 
   it('explains missed and allowed mates', () => {
@@ -216,9 +216,9 @@ describe('comparison and explanations', () => {
       line(fen, { kind: 'mate', winner: 'w', moves: 1 }, ['b1b8'], 3),
       line(fen, { kind: 'mate', winner: 'b', moves: 1 }, ['b1b2', 'a2a1', 'b2b1', 'a1b1']),
     ])!;
-    const kinds = explain(c).map((e) => e.kind);
+    const kinds = explain(c, { view: c.player }).map((e) => e.kind);
     expect(kinds.slice(0, 2)).toEqual(['allowsMate', 'missedMate']);
-    expect(explain(c)[1]!.text).toBe('You missed checkmate: Rb8#.');
+    expect(explain(c, { view: c.player })[1]!.text).toBe('You missed checkmate: Rb8#.');
     expect(c.preliminary).toBe(false); // a found mate is proven at any depth
   });
 
@@ -228,7 +228,7 @@ describe('comparison and explanations', () => {
       line(START, cp(25), ['d2d4', 'd7d5']),
     ])!;
     expect(c.verdict).toBe('comparable');
-    expect(explain(c)[0]!.text).toContain('the puzzle result does not change');
+    expect(explain(c, { view: c.player })[0]!.text).toContain('the puzzle result does not change');
   });
 
   it('flags shallow or unfinished results, and reports a better third move', () => {
@@ -237,7 +237,7 @@ describe('comparison and explanations', () => {
     const c = build(START, 'd2d4', 'e2e4', [line(START, cp(400), ['g1f3', 'd7d5']), ...lines])!;
     expect(c.best!.move.san).toBe('Nf3');
     expect(c.before).toEqual(cp(400));
-    expect(explain(c).some((e) => e.kind === 'enginePrefers')).toBe(true);
+    expect(explain(c, { view: c.player }).some((e) => e.kind === 'enginePrefers')).toBe(true);
     expect(build(START, 'a2a3', 'e2e4', lines)).toBeNull();
   });
 });

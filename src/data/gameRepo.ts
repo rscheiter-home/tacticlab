@@ -272,6 +272,11 @@ export class GameRepo {
     await this.db.run('DELETE FROM games WHERE id = ?', [id]);
   }
 
+  /** The side an imported game is reviewed from. The recorded moves are not touched. */
+  async setImportedSide(id: number, side: Color | null): Promise<void> {
+    await this.db.run("UPDATE games SET player_color = ? WHERE id = ? AND source = 'import'", [side, id]);
+  }
+
   async insertImported(g: PgnGame, playerColor: Color | null, playedAt: number, now: number): Promise<number> {
     const last = g.moves[g.moves.length - 1]!;
     const opening = g.initialFen.startsWith('rnbqkbnr/pppppppp/') ? findOpening(g.moves) : null;

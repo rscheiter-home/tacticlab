@@ -38,7 +38,7 @@ Answers "why was my move wrong?" with Stockfish 19 running on the device, offlin
 - **Engine:** the top three moves with scores and lines. Tap a line to follow it. "Analyze deeper" searches for five seconds. Optional arrows, and an option to have the engine answer every move.
 - **Moves:** everything played, as a tree. The solution is green, the attempt red, explored moves grey. Nothing is ever deleted.
 - **Board:** free play for both sides, with promotion, castling and en passant. Reset, back, forward, end and flip. Positions before and after the mistake are one tap away.
-- **Scores:** the bar and the main number are from White's side; the comparison is from the player's side. M3 means mate in three. Results below depth 14 are marked as preliminary.
+- **Scores:** plus means the player is better, whichever color they have. Settings > Evaluations switches every score in the app to the traditional White's side. A label next to the main number says which is shown, and green or red always means good or bad for the player. M3 means mate in three. Results below depth 14 are marked as preliminary.
 - **No effect on training:** ratings, streaks, reviews, statistics and solving time do not change.
 
 Opening analysis from a wrong move shows the solution. The puzzle already counts as missed at that point.
@@ -100,7 +100,9 @@ After a game, or for an imported one, the app analyses every move on the device:
 - **Exploring:** both actions, and any move on the board, open a variation: step through it, branch off, or play the best move for either side. The text about the mistake gives way to the variation. Return to Game restores the exact position and move.
 - **Moves:** the game only. Explored lines are listed below it on request.
 - **Engine:** the three best lines, deeper analysis, automatic replies
-- every evaluation is from White's side; the quality of a move is judged from the side that played it
+- evaluations follow the same setting: board, graph, engine lines, variations and explanations
+- **Position and move quality** are shown separately: the class judges the move from the side that played it, the numbers describe the position. A sound move in a bad position says that the position was bad before it.
+- **Imported games** can be reviewed as White, Black or no side (then from White's side). The choice is kept with the game and also decides Win or Loss in the history.
 - analysis can be paused and continues where it stopped
 
 ### History, PGN and statistics

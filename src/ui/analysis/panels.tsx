@@ -2,6 +2,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Candidate, Comparison } from '../../domain/analysis/compare';
 import { describeMaterial, explain, type Explanation } from '../../domain/analysis/explain';
+import type { EvalView } from '../../domain/analysis/perspective';
 import { treeTokens, type MoveTree } from '../../domain/analysis/moveTree';
 import { numberedLine } from '../../domain/analysis/position';
 import { colorName, formatScore, opposite, winChance, type WhiteScore } from '../../domain/analysis/score';
@@ -10,9 +11,10 @@ import { useColors } from '../../state/AppContext';
 import { Button, Divider, SwitchRow, T } from '../components';
 import { radius, space, type } from '../theme';
 
-export function ScoreChip({ score, view = 'w' }: { score: WhiteScore; view?: 'w' | 'b' }) {
+/** The number follows the chosen perspective; the colour always says whether it is good for the user. */
+export function ScoreChip({ score, view }: { score: WhiteScore; view: EvalView }) {
   const c = useColors();
-  const chance = winChance(score, view);
+  const chance = winChance(score, view.reader ?? 'w');
   return (
     <View
       style={{
@@ -31,7 +33,7 @@ export function ScoreChip({ score, view = 'w' }: { score: WhiteScore; view?: 'w'
           { fontWeight: '700', color: chance > 60 ? c.success : chance < 40 ? c.danger : c.text },
         ]}
       >
-        {formatScore(score, view)}
+        {formatScore(score, view.color)}
       </Text>
     </View>
   );
@@ -41,6 +43,7 @@ export function ScoreChip({ score, view = 'w' }: { score: WhiteScore; view?: 'w'
 
 export function EnginePanel({
   analysis,
+  view,
   error,
   onPlayLine,
   onDeeper,
@@ -53,6 +56,7 @@ export function EnginePanel({
   engineLabel,
 }: {
   analysis: PositionAnalysis | null;
+  view: EvalView;
   error: string | null;
   onPlayLine: (ucis: string[]) => void;
   onDeeper: () => void;
@@ -83,11 +87,11 @@ export function EnginePanel({
             <Pressable
               onPress={() => onPlayLine(l.moves.map((m) => m.uci))}
               accessibilityRole="button"
-              accessibilityLabel={`Explore ${l.moves[0]!.san}, evaluation ${formatScore(l.score)}`}
+              accessibilityLabel={`Explore ${l.moves[0]!.san}, evaluation ${formatScore(l.score, view.color)}`}
               testID={`engine-line-${i + 1}`}
               style={({ pressed }) => [styles.line, pressed && { opacity: 0.6 }]}
             >
-              <ScoreChip score={l.score} />
+              <ScoreChip score={l.score} view={view} />
               <T variant="caption" numberOfLines={2} style={{ flex: 1, fontSize: 14 }}>
                 {numberedLine(
                   analysis.fen,
@@ -202,6 +206,7 @@ const VERDICT = {
 
 export function ComparePanel({
   comparison: f,
+  view,
   running,
   error,
   side,
@@ -212,6 +217,7 @@ export function ComparePanel({
   onRetry,
 }: {
   comparison: Comparison | null;
+  view: EvalView;
   running: boolean;
   error: string | null;
   side: Side | null;
@@ -246,7 +252,10 @@ export function ComparePanel({
             {VERDICT[f.verdict]}
           </T>
           <T variant="caption" muted style={{ marginTop: 2 }}>
-            Scores are from your side ({colorName(f.player)}). Before the move: {formatScore(f.before, f.player)}
+            {view.color === f.player
+              ? `Scores are from your side (${colorName(f.player)}).`
+              : `Scores are from ${colorName(view.color)}'s side, you play ${colorName(f.player)}.`}{' '}
+            Before the move: {formatScore(f.before, view.color)}
           </T>
         </View>
       )}
@@ -259,7 +268,7 @@ export function ComparePanel({
               onPress={() => onSide(x.side, x.c)}
               accessibilityRole="radio"
               accessibilityState={{ selected: sel }}
-              accessibilityLabel={`${x.label}: ${x.c.move.san}, ${formatScore(x.c.score, f.player)} for you`}
+              accessibilityLabel={`${x.label}: ${x.c.move.san}, ${formatScore(x.c.score, view.color)}, ${view.label}`}
               testID={`side-${x.side}`}
               style={{
                 flex: 1,
@@ -278,14 +287,14 @@ export function ComparePanel({
                 <T variant="heading" numberOfLines={1} style={{ flexGrow: 1 }}>
                   {x.c.move.san}
                 </T>
-                <ScoreChip score={x.c.score} view={f.player} />
+                <ScoreChip score={x.c.score} view={view} />
               </View>
             </Pressable>
           );
         })}
       </View>
 
-      {explain(f).map((e) => (
+      {explain(f, { view: view.color }).map((e) => (
         <ExplanationRow key={e.kind} e={e} />
       ))}
 

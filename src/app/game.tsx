@@ -24,6 +24,7 @@ import { GameController } from '../services/gameController';
 import { canAbort, type GamePrefs } from '../services/games';
 import { useApp } from '../state/AppContext';
 import { EngineSlot, type EngineSession } from '../ui/analysis/EngineSlot';
+import { evalView } from '../domain/analysis/perspective';
 import { EvalBar } from '../ui/analysis/EvalBar';
 import { useLiveAnalysis } from '../ui/analysis/useAnalysis';
 import { Board } from '../ui/board/Board';
@@ -326,7 +327,13 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
         <View style={{ paddingHorizontal: space.lg }}>{bar(upper)}</View>
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: space.sm }}>
           {showBar && (
-            <EvalBar score={held} height={boardSize} orientation={orientation} animate={settings.animations} />
+            <EvalBar
+              score={held}
+              view={evalView(settings.evalPerspective, you)}
+              height={boardSize}
+              orientation={orientation}
+              animate={settings.animations}
+            />
           )}
           <Board
             fen={fen}
