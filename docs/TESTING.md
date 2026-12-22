@@ -156,7 +156,9 @@ Run on 2026-12-17, macOS (Darwin 25.6), Node 24.18, Python 3.14.6.
 
 Checked by hand in Expo Go on the iPhone 17 Pro simulator (iOS 26.5, dark mode) with two short imported games, the user playing Black: starting position, next mistake (own and opponent's), board before and after a mistake, both actions, own move inside a variation, Return to Game from an "after" position, game-only move list with explored lines, details, Retry with the best move, and puzzle analysis. A test first reproduced the +0.62 and -0.62 mismatch.
 
-The "Only stop at my mistakes" switch was checked too. Not checked by hand: a game played in the app, an unfinished assisted game, light mode, small screens, VoiceOver, Android.
+The "Only stop at my mistakes" switch was checked too. A signed Release build of this branch was installed on the physical iPhone 17 over the existing app. The phone was locked, so launching it and using the review there are still open.
+
+Not checked by hand: a game played in the app, an unfinished assisted game, light mode, small screens, VoiceOver, Android.
 
 ## Independent code review
 
