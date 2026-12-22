@@ -23,8 +23,10 @@ import {
 } from '../domain/game/review';
 import {
   aroundStops,
+  backToStop,
   currentLine,
   explore,
+  forwardToStop,
   jumpToEnd,
   jumpToStart,
   mistakeStops,
@@ -369,8 +371,11 @@ function Review({ record: loaded, stored, analyze }: Loaded & { analyze: boolean
     };
   })();
 
-  const next = stepForward(walk);
-  const previous = stepBack(walk);
+  // With "Only stop at my mistakes" the toolbar skips the other moves. Not before the
+  // analysis is complete: a mistake not found yet would be skipped without a word.
+  const skipping = tab === 'review' && mineOnly && !!side && !!analysis?.complete && stops.length > 0;
+  const next = skipping ? forwardToStop(stops, walk) : stepForward(walk);
+  const previous = skipping ? backToStop(stops, walk) : stepBack(walk);
   const progress = analysis ? analysisProgress(analysis, moves, first) : 0;
   const comparison = analysis && move ? storedComparison(analysis, review, move.ply) : null;
   const around = aroundStops(stops, walk);
@@ -671,7 +676,9 @@ function Review({ record: loaded, stored, analyze }: Loaded & { analyze: boolean
                   <T muted>
                     {about
                       ? 'This move has not been analyzed yet.'
-                      : `Step through the game with Forward${stops.length ? ', or go to the next mistake' : ''}.`}
+                      : skipping
+                        ? 'Forward goes to your first mistake.'
+                        : `Step through the game with Forward${stops.length ? ', or go to the next mistake' : ''}.`}
                   </T>
                 ) : (
                   <Button title="Analyze game" onPress={job.start} />
@@ -680,7 +687,18 @@ function Review({ record: loaded, stored, analyze }: Loaded & { analyze: boolean
                   <T muted>{mineOnly ? 'You made no mistakes.' : 'No mistakes by either side.'}</T>
                 )}
                 {side && analysis && (
-                  <SwitchRow title="Only stop at my mistakes" value={mineOnly} onChange={setMineOnly} />
+                  <SwitchRow
+                    title="Only stop at my mistakes"
+                    subtitle={
+                      skipping
+                        ? 'Forward and Back skip all other moves'
+                        : mineOnly && !analysis.complete
+                          ? 'Skips the other moves when the analysis is done'
+                          : 'Forward and Back go move by move'
+                    }
+                    value={mineOnly}
+                    onChange={setMineOnly}
+                  />
                 )}
               </View>
             )}

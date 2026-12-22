@@ -4,9 +4,11 @@ import { START_FEN } from '../domain/game/game';
 import { reviewTree, type MoveReview } from '../domain/game/review';
 import {
   aroundStops,
+  backToStop,
   currentLine,
   explore,
   exploredLines,
+  forwardToStop,
   jumpToEnd,
   jumpToStart,
   mistakeStops,
@@ -163,5 +165,31 @@ describe('mistake navigation', () => {
     expect(at(showPosition(start(), 4))).toEqual([2, 5]); // the same move, after it was played
     expect(at(showPosition(start(), 5))).toEqual([3, 5]);
     expect(at(showPosition(start(), 6))).toEqual([3, null]);
+  });
+
+  it('walks only through the stops, each before and after its move, and the same way back', () => {
+    const stops = mistakeStops(reviews, 'b'); // plies 3 and 5
+    const places = (w: Walk, step: (w: Walk) => Walk | null) => {
+      const out: string[] = [];
+      for (let n = step(w); n; n = step(n)) {
+        const at = subject(n);
+        out.push(at ? `${at.board} ${at.ply}` : 'start');
+      }
+      return out;
+    };
+    const forward = (w: Walk) => forwardToStop(stops, w);
+    const backward = (w: Walk) => backToStop(stops, w);
+    expect(places(start(), forward)).toEqual(['before 3', 'after 3', 'before 5', 'after 5']);
+    expect(places(jumpToEnd(start()), backward)).toEqual(['before 5', 'after 3', 'before 3', 'start']);
+    // From a move that is not a stop, and past the last stop to the end of the game.
+    expect(places(showPosition(start(), 2), forward)[0]).toBe('before 3');
+    expect(places(start(), (w) => forwardToStop(stops.slice(0, 1), w))).toEqual(['before 3', 'after 3', 'after 5']);
+  });
+
+  it('still steps move by move inside a variation', () => {
+    const w = explore(showBefore(start(), 3), 3, ['g7g6', 'h5e5'], 1, 'better')!;
+    expect(sans(forwardToStop([], w)!)).toEqual(sans(w));
+    expect(node(forwardToStop([], w)!)).toBe(node(stepForward(w)!));
+    expect(node(backToStop([], w)!)).toBe(3);
   });
 });

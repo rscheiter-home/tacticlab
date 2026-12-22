@@ -164,3 +164,26 @@ export function aroundStops(stops: MoveReview[], w: Walk): { previous: MoveRevie
     next: stops.find((m) => m.ply > ply) ?? null,
   };
 }
+
+/**
+ * Forward that skips everything but the stops: each one before and after its
+ * move, then the end of the game. In a variation it follows the variation.
+ */
+export function forwardToStop(stops: MoveReview[], w: Walk): Walk | null {
+  if (w.exploring) return stepForward(w);
+  const at = subject(w);
+  if (at?.board === 'before' && stops.some((m) => m.ply === at.ply)) return showPosition(w, at.ply + 1);
+  const { next } = aroundStops(stops, w);
+  if (next) return showBefore(w, next.ply);
+  return at?.board === 'after' && at.ply === w.review.length - 1 ? null : jumpToEnd(w);
+}
+
+/** The same way back, to the start of the game. */
+export function backToStop(stops: MoveReview[], w: Walk): Walk | null {
+  if (w.exploring) return stepBack(w);
+  const at = subject(w);
+  if (!at) return null;
+  if (at.board === 'after' && stops.some((m) => m.ply === at.ply)) return showBefore(w, at.ply);
+  const { previous } = aroundStops(stops, w);
+  return showPosition(w, previous ? previous.ply + 1 : 0);
+}

@@ -96,7 +96,7 @@ After a game, or for an imported one, the app analyses every move on the device:
 
 - evaluation graph, estimated accuracy and move quality for both sides, critical moments
 - **Under the board:** always the move under review, who played it, and whether the board shows the position before or after it
-- **Review:** one walk through the game. Back and Forward go move by move, Previous and Next go from mistake to mistake for both players (or only the user's). A mistake shows the change in evaluation, its main consequence and the better move, then two actions: Explore better move, and See why my move fails. Engine lines and Retry come after that.
+- **Review:** one walk through the game. Back and Forward go move by move, Previous and Next go from mistake to mistake for both players (or only the user's). With "Only stop at my mistakes" Forward and Back skip all other moves too, once the analysis is complete. A mistake shows the change in evaluation, its main consequence and the better move, then two actions: Explore better move, and See why my move fails. Engine lines and Retry come after that.
 - **Exploring:** both actions, and any move on the board, open a variation: step through it, branch off, or play the best move for either side. The text about the mistake gives way to the variation. Return to Game restores the exact position and move.
 - **Moves:** the game only. Explored lines are listed below it on request.
 - **Engine:** the three best lines, deeper analysis, automatic replies
