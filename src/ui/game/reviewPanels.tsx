@@ -191,6 +191,7 @@ export function sideNames(g: GameListItem): Record<Color, string> {
 
 /** Who played a move, for the line under the board: "Black (you)", or "White (Morphy)" in an imported game. */
 export function playerLabel(g: GameListItem, side: Color): string {
+  if (g.playerColor === side) return `${colorName(side)} (you)`;
   const name = sideNames(g)[side];
   if (g.source === 'import') return name === colorName(side) ? name : `${colorName(side)} (${name})`;
   return `${colorName(side)} (${name.toLowerCase()})`;
@@ -238,7 +239,7 @@ export function MistakeNav({
   );
 }
 
-/** The move under review: its class, what it changed, why, and two ways to look further. */
+/** The move named under the board: what it changed, why, and two ways to look further. */
 export function MovePanel({
   review: m,
   comparison: f,
@@ -261,26 +262,19 @@ export function MovePanel({
   onWhy: () => void;
   onRetry: () => void;
 }) {
-  const c = useColors();
   const [details, setDetails] = useState(false);
   const error = isError(m.class);
   const better = f ? (f.best ?? f.solution) : null;
   const betterSan = better?.move.san ?? bestSan;
   const reasons = error && f ? explain(f, 'game', own ? 'you' : 'they') : [];
-  const shown = details ? reasons : reasons.slice(0, 2).map((e) => ({ ...e, evidence: null }));
+  const shown = details ? reasons : reasons.slice(0, 1).map((e) => ({ ...e, evidence: null }));
   const lines = f ? [better, f.attempt].filter((x): x is Candidate => !!x) : [];
   return (
-    <View style={{ gap: space.md }}>
-      <View>
-        <T variant="heading" color={classColor(c, m.class)} testID="mistake-title">
-          {numberedSan(fenBefore, san)}
-          {CLASS_GLYPH[m.class]} {CLASS_LABEL[m.class]}
-        </T>
-        <T variant="caption" muted style={type.tabular} testID="mistake-change">
-          Evaluation {formatScore(m.before)} → {formatScore(m.after)}, from White&apos;s side
-          {m.preliminary ? '. Still being checked.' : ''}
-        </T>
-      </View>
+    <View style={{ gap: space.sm }}>
+      <T variant="caption" muted style={type.tabular} testID="mistake-change">
+        Evaluation {formatScore(m.before)} → {formatScore(m.after)}, from White&apos;s side
+        {m.preliminary ? '. Still being checked.' : ''}
+      </T>
       {shown.map((e) => (
         <ExplanationRow key={e.kind} e={e} />
       ))}
@@ -341,9 +335,9 @@ export function MovePanel({
           <TextAction title="Retry this position" onPress={onRetry} disabled={!m.best} testID="retry-mistake" />
           {lines.length > 0 && (
             <TextAction
-              title={details ? 'Hide engine lines' : 'Show engine lines'}
+              title={details ? 'Hide details' : 'Show details and lines'}
               onPress={() => setDetails(!details)}
-              testID="toggle-lines"
+              testID="toggle-details"
             />
           )}
         </View>
@@ -382,12 +376,17 @@ function TextAction({
 
 // ------------------------------------------------------------ variation
 
+export const EXPLORE_TITLE: Record<ExploreReason, string> = {
+  better: 'Exploring: the better move',
+  refutation: 'Exploring: why the move fails',
+  own: 'Exploring your variation',
+};
+
 /** The line being explored: replaces the text about the game move until the user returns. */
 export function VariationPanel({
   tree,
   from,
   line,
-  reason,
   best,
   thinking,
   ended,
@@ -397,7 +396,6 @@ export function VariationPanel({
   tree: MoveTree;
   from: number;
   line: number[];
-  reason: ExploreReason;
   /** The engine's first choice in the position on the board. */
   best: LineMove | null;
   thinking: boolean;
@@ -407,15 +405,8 @@ export function VariationPanel({
 }) {
   const c = useColors();
   const turn = colorName(tree.nodes[tree.current]!.fen.split(' ')[1] === 'w' ? 'w' : 'b');
-  const title = { better: 'The better move', refutation: 'Why the move fails', own: 'Your variation' }[reason];
   return (
-    <View style={{ gap: space.md }} testID="variation-panel">
-      <View>
-        <T variant="heading">{title}</T>
-        <T variant="caption" muted>
-          Step through with Back and Forward, or play any move on the board.
-        </T>
-      </View>
+    <View style={{ gap: space.sm }} testID="variation-panel">
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 2 }}>
         {line.map((id, i) => {
           const n = tree.nodes[id]!;

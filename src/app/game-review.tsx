@@ -65,6 +65,7 @@ import { haptic, playSound } from '../ui/feedback';
 import { gameTitle } from '../ui/game/format';
 import {
   classColor,
+  EXPLORE_TITLE,
   GameMovesPanel,
   MistakeNav,
   MovePanel,
@@ -483,7 +484,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
       {exploring && !retry && (
         <View style={[styles.banner, { backgroundColor: c.accentSoft }]} testID="variation-banner">
           <T variant="caption" color={c.accent} style={{ flex: 1 }}>
-            Exploring a variation
+            {EXPLORE_TITLE[exploring.reason]}
           </T>
           <Button title="Return to game" compact onPress={() => navigate(returnToGame(walk))} testID="return-to-game" />
         </View>
@@ -598,7 +599,6 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
                   tree={tree}
                   from={exploring.from}
                   line={line}
-                  reason={exploring.reason}
                   best={live.analysis?.lines[0]?.moves[0] ?? null}
                   thinking={!live.analysis?.complete}
                   ended={status.terminal}
@@ -623,7 +623,7 @@ function Review({ record, stored, analyze }: Loaded & { analyze: boolean }) {
               </View>
             )}
             {tab === 'review' && !exploring && (
-              <View style={{ gap: space.md }}>
+              <View style={{ gap: space.sm }}>
                 {stops.length > 0 && (
                   <MistakeNav
                     position={stopIndex < 0 ? null : stopIndex + 1}
