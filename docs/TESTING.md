@@ -176,7 +176,7 @@ Reported by the owner after using the review on the iPhone 17: with the switch o
 
 By hand in Expo Go: comparing a wrong puzzle move as Black, the evaluation bar in an assisted game as Black, and on an iPhone SE (3rd generation) simulator the review and Retry with a weak move. On the SE the two mistake actions need a short scroll. The owner used the review on a physical iPhone 17 before the release.
 
-Not tested: 1.1.0 on Android, VoiceOver.
+Not tested: VoiceOver, and 1.1.0 on Android. The signed APK (1.1.0, versionCode 2, 115,899,235 B) was only checked as a file: signature, same signing key as the earlier APKs, version, and the bundled database and engine. **It was not installed or run.** The owner chose to share it with two family testers that way on 2026-12-22.
 
 ## Independent code review
 

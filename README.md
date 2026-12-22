@@ -65,7 +65,7 @@ There are three routes. Routes 1 and 2 are for your own phone; route 3 hands the
 
 ## Building for Android
 
-The code has no iOS-only APIs and the Android package id is set (`io.tacticlab.app`), but Android has not been built or tested yet.
+The code has no iOS-only APIs and the Android package id is set (`io.tacticlab.app`), and signed APKs have been built. 1.0.0 was tested on an emulator; 1.1.0 has not been run on Android yet.
 
 - Expo Go on Android: install Expo Go from Google Play and scan the QR code from `npx expo start`.
 - Local build: install Android Studio (SDK, an emulator image) and JDK 17, then run `npx expo run:android` (add `--variant release` for a release APK).
