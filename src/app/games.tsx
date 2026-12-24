@@ -9,10 +9,13 @@ import { Button, Divider, EmptyState, Loading, SectionTitle, T } from '../ui/com
 import { Chips } from '../ui/components/Chips';
 import { Sheet } from '../ui/components/Sheet';
 import { GameRow } from '../ui/game/GameRow';
+import { CONTENT_MAX } from '../ui/layout';
 import { space } from '../ui/theme';
 
 /** Chips need plain values; `any` stands for "no restriction". */
 const ANY = 'any';
+
+const column = { width: '100%', maxWidth: CONTENT_MAX, alignSelf: 'center', paddingHorizontal: space.lg } as const;
 
 export default function GamesScreen() {
   const { games, colors: c, dataVersion } = useApp();
@@ -54,7 +57,7 @@ export default function GamesScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.md }}>
-      <View style={{ paddingHorizontal: space.lg, flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <View style={[column, { flexDirection: 'row', alignItems: 'center', gap: space.md }]}>
         <Pressable
           onPress={() => router.back()}
           hitSlop={12}
@@ -78,7 +81,7 @@ export default function GamesScreen() {
       <FlatList
         data={shown}
         keyExtractor={(g) => String(g.id)}
-        contentContainerStyle={{ paddingHorizontal: space.lg, paddingBottom: insets.bottom + space.xxl }}
+        contentContainerStyle={[column, { paddingBottom: insets.bottom + space.xxl }]}
         ItemSeparatorComponent={Divider}
         ListHeaderComponent={
           <>

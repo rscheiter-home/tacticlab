@@ -17,6 +17,8 @@ import { BOARD_THEMES, radius, space } from '../ui/theme';
 import { haptic } from '../ui/feedback';
 import { parseConfig, type SessionParams } from '../ui/sessionParams';
 import { usePuzzleController } from '../ui/usePuzzleController';
+import { Split } from '../ui/components/Split';
+import { boardSizeFor, gutter, layoutKind } from '../ui/layout';
 
 function sessionTitle(c: SessionConfig): string {
   switch (c.mode) {
@@ -60,7 +62,14 @@ export default function SessionScreen() {
   const { trainer, settings, colors: c, bumpData, player } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const boardSize = Math.floor(Math.min(width, height * 0.6, 640) / 8) * 8;
+  const kind = layoutKind(width, height);
+  const boardSize = boardSizeFor({
+    width,
+    height,
+    phone: Math.min(width, height * 0.6, 640),
+    chrome: insets.top + insets.bottom + 200,
+    share: 0.64,
+  });
 
   const [puzzle, setPuzzle] = useState<PuzzleRecord | null>(null);
   const [loading, setLoading] = useState(true);
@@ -313,50 +322,54 @@ export default function SessionScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: c.bg }}>
       {header}
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <View style={{ alignItems: 'center' }}>
-          <View style={styles.turnRow}>
-            <View
-              style={[
-                styles.turnDot,
-                { backgroundColor: color === 'w' ? '#FFFFFF' : '#1C1B19', borderColor: c.border },
-              ]}
-            />
-            <T variant="caption" muted>
-              {finished ? `Puzzle ${puzzle?.id} · rated ${puzzle?.rating}` : `${side} to move`}
-            </T>
-          </View>
-          <Board
-            fen={ctl.fen}
-            orientation={color}
-            size={boardSize}
-            theme={BOARD_THEMES[settings.boardTheme]}
-            movable={!finished && !ctl.busy ? color : null}
-            onMove={onMove}
-            lastMove={ctl.lastMove}
-            hintSquare={hint?.from ?? null}
-            arrows={arrows}
-            marker={
-              ctl.wrongSquare
-                ? { square: ctl.wrongSquare, kind: 'bad' }
-                : ctl.feedback.kind === 'solved' && ctl.lastMove && ctl.replayIndex === null
-                  ? { square: ctl.lastMove.to, kind: 'good' }
-                  : null
-            }
-            showCoordinates={settings.showCoordinates}
-            animate={settings.animations}
-            onInteract={(k) => {
-              touched.current = true;
-              if (k === 'select') haptic('select', settings.haptics);
-            }}
-          />
-          {total > 1 && (
-            <View style={{ width: boardSize, paddingHorizontal: space.lg, marginTop: space.sm }}>
-              <ProgressBar value={(s?.ply ?? 0) / total} color={s?.failed ? c.warning : c.success} />
+      <Split
+        kind={kind}
+        boardWidth={boardSize}
+        board={
+          <View style={{ alignItems: 'center' }}>
+            <View style={styles.turnRow}>
+              <View
+                style={[
+                  styles.turnDot,
+                  { backgroundColor: color === 'w' ? '#FFFFFF' : '#1C1B19', borderColor: c.border },
+                ]}
+              />
+              <T variant="caption" muted>
+                {finished ? `Puzzle ${puzzle?.id} · rated ${puzzle?.rating}` : `${side} to move`}
+              </T>
             </View>
-          )}
-        </View>
-
+            <Board
+              fen={ctl.fen}
+              orientation={color}
+              size={boardSize}
+              theme={BOARD_THEMES[settings.boardTheme]}
+              movable={!finished && !ctl.busy ? color : null}
+              onMove={onMove}
+              lastMove={ctl.lastMove}
+              hintSquare={hint?.from ?? null}
+              arrows={arrows}
+              marker={
+                ctl.wrongSquare
+                  ? { square: ctl.wrongSquare, kind: 'bad' }
+                  : ctl.feedback.kind === 'solved' && ctl.lastMove && ctl.replayIndex === null
+                    ? { square: ctl.lastMove.to, kind: 'good' }
+                    : null
+              }
+              showCoordinates={settings.showCoordinates}
+              animate={settings.animations}
+              onInteract={(k) => {
+                touched.current = true;
+                if (k === 'select') haptic('select', settings.haptics);
+              }}
+            />
+            {total > 1 && (
+              <View style={{ width: boardSize, paddingHorizontal: space.lg, marginTop: space.sm }}>
+                <ProgressBar value={(s?.ply ?? 0) / total} color={s?.failed ? c.warning : c.success} />
+              </View>
+            )}
+          </View>
+        }
+      >
         <View style={{ paddingHorizontal: space.lg, marginTop: space.md, minHeight: 152 }}>
           <View style={[styles.statusCard, { backgroundColor: c.surface, borderColor: c.border }]}>
             <View style={{ flex: 1 }}>
@@ -390,12 +403,17 @@ export default function SessionScreen() {
             />
           )}
         </View>
-      </View>
+      </Split>
 
       <View
         style={[
           styles.toolbar,
-          { paddingBottom: insets.bottom + space.sm, borderTopColor: c.border, backgroundColor: c.surface },
+          {
+            paddingBottom: insets.bottom + space.sm,
+            paddingHorizontal: gutter(width, space.sm),
+            borderTopColor: c.border,
+            backgroundColor: c.surface,
+          },
         ]}
       >
         {!finished ? (

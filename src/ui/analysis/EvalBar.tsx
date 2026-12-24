@@ -7,6 +7,9 @@ import type { EvalView } from '../../domain/analysis/perspective';
 import { formatScore, winChance, type WhiteScore } from '../../domain/analysis/score';
 import { useColors } from '../../state/AppContext';
 
+/** Width the bar takes next to a board: the bar and the gap. */
+export const EVAL_BAR = 18;
+
 /** Vertical bar: the light part is White's share, sized by winning chances, at White's end of the board.
  * The user's share therefore grows from their own side in either perspective; `view` only decides the number read aloud. */
 export function EvalBar({

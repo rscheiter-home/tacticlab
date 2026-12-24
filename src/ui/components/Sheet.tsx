@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '../../state/AppContext';
+import { CONTENT_MAX } from '../layout';
 import { radius, space } from '../theme';
 import { T } from '.';
 
@@ -38,6 +39,9 @@ export function Sheet({
             borderTopLeftRadius: radius.xl,
             borderTopRightRadius: radius.xl,
             maxHeight: '88%',
+            width: '100%',
+            maxWidth: CONTENT_MAX,
+            alignSelf: 'center',
           }}
         >
           <View

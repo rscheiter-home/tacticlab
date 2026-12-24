@@ -100,7 +100,7 @@ Replace the rating sentence with: "The puzzle and gameplay ratings are training 
 
 ## Version 1.1.0 (build 6)
 
-Submitted on 2026-12-22, waiting for review. Source: tag `v1.1.0-build6`. Release is automatic after approval. The game review screenshot was retaken on the iPhone 17 Pro simulator (1206x2622); the other four are unchanged. The review notes got one line on what changed and that the recording shows 1.0.0.
+Submitted, approved and released on 2026-12-22. Source: tag `v1.1.0-build6`. Release is automatic after approval. The game review screenshot was retaken on the iPhone 17 Pro simulator (1206x2622); the other four are unchanged. The review notes got one line on what changed and that the recording shows 1.0.0.
 
 **What's New**
 

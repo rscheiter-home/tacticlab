@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '../../state/AppContext';
+import { CONTENT_MAX } from '../layout';
 import { radius, space, type } from '../theme';
 
 export function Screen({
@@ -38,10 +39,18 @@ export function Screen({
       paddingTop: sheet && Platform.OS === 'ios' ? space.xl : insets.top + space.md,
       paddingHorizontal: padded ? space.lg : 0,
       paddingBottom: space.xxl,
+      width: '100%' as const,
+      maxWidth: CONTENT_MAX,
+      alignSelf: 'center' as const,
     },
     style,
   ];
-  if (!scroll) return <View style={[{ flex: 1, backgroundColor: c.bg }, content]}>{children}</View>;
+  if (!scroll)
+    return (
+      <View style={{ flex: 1, backgroundColor: c.bg }}>
+        <View style={[{ flex: 1 }, content]}>{children}</View>
+      </View>
+    );
   return (
     <ScrollView style={{ flex: 1, backgroundColor: c.bg }} contentContainerStyle={content}>
       {children}

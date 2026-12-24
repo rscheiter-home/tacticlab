@@ -223,6 +223,10 @@ On 2026-12-17 a Release build was signed with the owner's paid team, installed o
 
 On 2026-12-17 the signed release APK (1.0.0, versionCode 1, 108 MB, all four ABIs) was installed on an Android 16 emulator (Pixel 7 profile, Google APIs arm64 image). It launched in about 1.4 s and showed onboarding; an adaptive puzzle rendered flipped for Black with the setup move highlighted; Solution revealed the line (rating -17); Retry and tapping the moves solved it, with the opponent's reply played automatically; Next loaded a new puzzle; Rush started with timer and strikes; Explore, Review (missed puzzle scheduled), Progress (rating, streak, chart) and Settings rendered; the Android back button returned home; the adaptive launcher icon displayed correctly. Logcat showed no crashes or JavaScript errors. Not tested: a physical Android phone, drag moves, sound and haptics, export and import on Android.
 
+### iPad layout
+
+On 2026-12-24 the app was checked on the iPad Pro 13-inch (M5) simulator, iOS 26.5. In Expo Go: Train, game, puzzle, analysis and game review in portrait and landscape; the new game card in portrait; Play, Explore, Progress, Settings, game history and the game menu in landscape. Moves by drag and by tap worked on the large board, and turning the device kept the place in a game review. In a Release build: onboarding and Puzzle Rush, turned during a run. Game, review, puzzle and game history were checked again on the iPhone 17 Pro simulator. Not tested: a real iPad, an iPad mini (only its board sizes, in unit tests), two apps side by side, an attached keyboard, Android tablets.
+
 ### Not yet verified
 
 - Importing a progress file through the document picker (the import logic is covered by the integration round-trip test, but the picker flow was not exercised)

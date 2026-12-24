@@ -47,7 +47,7 @@ import { ANALYSIS, ENGINE_ID } from '../engine/engineInfo';
 import { analysisProgress, storedComparison } from '../engine/gameAnalysis';
 import { useApp } from '../state/AppContext';
 import { EngineSlot, type EngineSession } from '../ui/analysis/EngineSlot';
-import { EvalBar } from '../ui/analysis/EvalBar';
+import { EVAL_BAR, EvalBar } from '../ui/analysis/EvalBar';
 import { EnginePanel } from '../ui/analysis/panels';
 import { useComparison, useLiveAnalysis } from '../ui/analysis/useAnalysis';
 import { Board } from '../ui/board/Board';
@@ -83,6 +83,8 @@ import {
 import { sharePgn } from '../ui/game/shareFile';
 import { useGameAnalysis } from '../ui/game/useGameAnalysis';
 import { BOARD_THEMES, radius, space } from '../ui/theme';
+import { Split } from '../ui/components/Split';
+import { boardSizeFor, gutter, layoutKind } from '../ui/layout';
 
 /**
  * Review of a finished or imported game, and free exploration from an
@@ -139,7 +141,14 @@ function Review({ record: loaded, stored, analyze }: Loaded & { analyze: boolean
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
   const focused = useIsFocused();
-  const boardSize = Math.floor(Math.min(width - 32, height * 0.44, 560) / 8) * 8;
+  const kind = layoutKind(width, height);
+  const boardSize = boardSizeFor({
+    width,
+    height,
+    phone: Math.min(width - 32, height * 0.44, 560),
+    chrome: insets.top + insets.bottom + 210,
+    share: 0.54,
+  });
   const [side, setSide] = useState(loaded.item.playerColor);
   const record = useMemo(() => ({ ...loaded, item: { ...loaded.item, playerColor: side } }), [loaded, side]);
   const { item, moves } = record;
@@ -442,304 +451,329 @@ function Review({ record: loaded, stored, analyze }: Loaded & { analyze: boolean
         </Pressable>
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-        <EvalBar score={score} view={view} height={boardSize} orientation={orientation} animate={settings.animations} />
-        <Board
-          fen={node.fen}
-          orientation={orientation}
-          size={boardSize}
-          theme={BOARD_THEMES[settings.boardTheme]}
-          movable={status.legalMoves > 0 && !retry?.tried ? status.turn : null}
-          onMove={onMove}
-          lastMove={node.move}
-          arrows={arrows}
-          marker={
-            about?.board === 'after' && move && node.move && isError(move.class) && !retry
-              ? { square: node.move.to, kind: 'bad' }
-              : null
-          }
-          showCoordinates={settings.showCoordinates}
-          animate={settings.animations}
-          onInteract={(k) => {
-            if (k === 'select') haptic('select', settings.haptics);
-          }}
-        />
-      </View>
-
-      <View style={styles.statusRow}>
-        <View>
-          <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
-            {score ? formatScore(score, view.color) : '…'}
-          </T>
-          <T variant="caption" muted style={{ fontSize: 11 }} testID="eval-view">
-            {view.label}
-          </T>
-        </View>
-        <View style={{ flex: 1 }}>
-          <T
-            variant="caption"
-            color={context.color}
-            numberOfLines={1}
-            style={{ fontWeight: '600' }}
-            testID="review-note"
-          >
-            {context.title}
-          </T>
-          <T variant="caption" muted numberOfLines={1} testID="review-context">
-            {context.detail}
-          </T>
-        </View>
-        <T variant="caption" muted>
-          {status.end ? '' : `${colorName(status.turn)} to move`}
-        </T>
-      </View>
-
-      {exploring && !retry && (
-        <View style={[styles.banner, { backgroundColor: c.accentSoft }]} testID="variation-banner">
-          <T variant="caption" color={c.accent} style={{ flex: 1 }}>
-            {EXPLORE_TITLE[exploring.reason]}
-          </T>
-          <Button title="Return to game" compact onPress={() => navigate(returnToGame(walk))} testID="return-to-game" />
-        </View>
-      )}
-      {(job.running || job.error) && (
-        <View style={[styles.banner, { paddingVertical: 2 }]}>
-          {job.error ? (
-            <T variant="caption" color={c.danger} style={{ flex: 1 }}>
-              {job.error}
-            </T>
-          ) : (
-            <View style={{ flex: 1 }}>
-              <ProgressBar value={progress} />
-            </View>
-          )}
-          <T variant="caption" muted testID="analysis-progress">
-            {job.running ? `Analyzing ${Math.round(progress * 100)}%` : ''}
-          </T>
-          <Pressable
-            onPress={job.running ? job.stop : job.start}
-            hitSlop={10}
-            accessibilityRole="button"
-            testID="toggle-analysis"
-          >
-            <T variant="caption" color={c.accent}>
-              {job.running ? 'Pause' : 'Try again'}
-            </T>
-          </Pressable>
-        </View>
-      )}
-
-      {!retry && finished && (
-        <View style={{ paddingHorizontal: space.lg }}>
-          <Segmented<Tab>
-            options={[
-              { value: 'overview', label: 'Overview' },
-              { value: 'review', label: 'Review' },
-              { value: 'moves', label: 'Moves' },
-              { value: 'engine', label: 'Engine' },
-            ]}
-            value={tab}
-            onChange={setTab}
-            testID="review-tabs"
-          />
-        </View>
-      )}
-      {!retry && !finished && (
-        <View style={{ paddingHorizontal: space.lg }}>
-          <Segmented<Tab>
-            options={[
-              { value: 'engine', label: 'Engine' },
-              { value: 'moves', label: 'Moves' },
-            ]}
-            value={tab}
-            onChange={setTab}
-          />
-        </View>
-      )}
-
-      <ScrollView
-        key={retry ? 'retry' : tab}
-        style={{ flex: 1 }}
-        contentContainerStyle={{ padding: space.lg, paddingTop: space.md }}
-      >
-        {retry ? (
-          <RetryPanel
-            retry={retry}
-            view={view}
-            side={retryReview?.mover ?? 'w'}
-            comparison={retryCompare.comparison}
-            error={retryCompare.error}
-            playedUci={moves[retry.ply]!}
-            bestSan={bestSan(retry.ply)}
-            onAgain={() => startRetry(retry.ply)}
-            onReveal={() => {
-              setRetry({ ...retry, revealed: true });
-              if (!retry.tried) navigate(showBefore(walk, retry.ply));
-            }}
-            onShow={(x, plies) => {
-              // Looking further means leaving the exercise; the tried line stays in the tree.
-              setRetry(null);
-              const w = explore(showBefore(walk, retry.ply), retry.ply, uciLine(x).slice(0, 12), plies, 'own');
-              if (w) navigate(w);
-            }}
-            onDone={() => openMistake(retry.ply)}
-            onEngineRetry={() => session?.retry()}
-          />
-        ) : (
+      <Split
+        kind={kind}
+        boardWidth={boardSize + EVAL_BAR}
+        fill
+        board={
           <>
-            {tab === 'overview' && (
-              <OverviewPanel
-                record={record}
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+              <EvalBar
+                score={score}
                 view={view}
-                onReader={(s) => {
-                  setSide(s);
-                  setOrientation(s ?? 'w');
-                  void games.repo.setImportedSide(item.id, s).then(bumpData);
-                }}
-                scores={scores}
-                marks={moments.map((m) => ({ node: m.ply + 1, color: classColor(c, m.class) }))}
-                current={exploring ? null : node.id}
-                summary={summary}
-                complete={analysis?.complete ?? false}
-                running={job.running}
-                hasAnalysis={analysis !== null}
-                moments={moments}
-                sanOf={sanOf}
-                onSelect={go}
-                onStart={job.start}
-                onMoment={(m) => {
-                  setTab('review');
-                  openMistake(m.ply);
+                height={boardSize}
+                orientation={orientation}
+                animate={settings.animations}
+              />
+              <Board
+                fen={node.fen}
+                orientation={orientation}
+                size={boardSize}
+                theme={BOARD_THEMES[settings.boardTheme]}
+                movable={status.legalMoves > 0 && !retry?.tried ? status.turn : null}
+                onMove={onMove}
+                lastMove={node.move}
+                arrows={arrows}
+                marker={
+                  about?.board === 'after' && move && node.move && isError(move.class) && !retry
+                    ? { square: node.move.to, kind: 'bad' }
+                    : null
+                }
+                showCoordinates={settings.showCoordinates}
+                animate={settings.animations}
+                onInteract={(k) => {
+                  if (k === 'select') haptic('select', settings.haptics);
                 }}
               />
+            </View>
+
+            <View style={styles.statusRow}>
+              <View>
+                <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
+                  {score ? formatScore(score, view.color) : '…'}
+                </T>
+                <T variant="caption" muted style={{ fontSize: 11 }} testID="eval-view">
+                  {view.label}
+                </T>
+              </View>
+              <View style={{ flex: 1 }}>
+                <T
+                  variant="caption"
+                  color={context.color}
+                  numberOfLines={1}
+                  style={{ fontWeight: '600' }}
+                  testID="review-note"
+                >
+                  {context.title}
+                </T>
+                <T variant="caption" muted numberOfLines={1} testID="review-context">
+                  {context.detail}
+                </T>
+              </View>
+              <T variant="caption" muted>
+                {status.end ? '' : `${colorName(status.turn)} to move`}
+              </T>
+            </View>
+          </>
+        }
+      >
+        {exploring && !retry && (
+          <View style={[styles.banner, { backgroundColor: c.accentSoft }]} testID="variation-banner">
+            <T variant="caption" color={c.accent} style={{ flex: 1 }}>
+              {EXPLORE_TITLE[exploring.reason]}
+            </T>
+            <Button
+              title="Return to game"
+              compact
+              onPress={() => navigate(returnToGame(walk))}
+              testID="return-to-game"
+            />
+          </View>
+        )}
+        {(job.running || job.error) && (
+          <View style={[styles.banner, { paddingVertical: 2 }]}>
+            {job.error ? (
+              <T variant="caption" color={c.danger} style={{ flex: 1 }}>
+                {job.error}
+              </T>
+            ) : (
+              <View style={{ flex: 1 }}>
+                <ProgressBar value={progress} />
+              </View>
             )}
-            {tab === 'review' && exploring && (
-              <View style={{ gap: space.md }}>
-                <VariationPanel
-                  tree={tree}
-                  from={exploring.from}
-                  line={line}
-                  best={live.analysis?.lines[0]?.moves[0] ?? null}
-                  thinking={!live.analysis?.complete}
-                  ended={status.terminal}
-                  onGoTo={(id) => navigate({ ...walk, review: { ...review, tree: goTo(tree, id) } })}
-                  onPlayBest={() => {
-                    const best = live.analysis?.lines[0]?.moves[0]?.uci;
-                    if (best) follow(tree.current, [best], 1, 'own');
+            <T variant="caption" muted testID="analysis-progress">
+              {job.running ? `Analyzing ${Math.round(progress * 100)}%` : ''}
+            </T>
+            <Pressable
+              onPress={job.running ? job.stop : job.start}
+              hitSlop={10}
+              accessibilityRole="button"
+              testID="toggle-analysis"
+            >
+              <T variant="caption" color={c.accent}>
+                {job.running ? 'Pause' : 'Try again'}
+              </T>
+            </Pressable>
+          </View>
+        )}
+
+        {!retry && finished && (
+          <View style={{ paddingHorizontal: space.lg }}>
+            <Segmented<Tab>
+              options={[
+                { value: 'overview', label: 'Overview' },
+                { value: 'review', label: 'Review' },
+                { value: 'moves', label: 'Moves' },
+                { value: 'engine', label: 'Engine' },
+              ]}
+              value={tab}
+              onChange={setTab}
+              testID="review-tabs"
+            />
+          </View>
+        )}
+        {!retry && !finished && (
+          <View style={{ paddingHorizontal: space.lg }}>
+            <Segmented<Tab>
+              options={[
+                { value: 'engine', label: 'Engine' },
+                { value: 'moves', label: 'Moves' },
+              ]}
+              value={tab}
+              onChange={setTab}
+            />
+          </View>
+        )}
+
+        <ScrollView
+          key={retry ? 'retry' : tab}
+          style={{ flex: 1 }}
+          contentContainerStyle={{ padding: space.lg, paddingTop: space.md }}
+        >
+          {retry ? (
+            <RetryPanel
+              retry={retry}
+              view={view}
+              side={retryReview?.mover ?? 'w'}
+              comparison={retryCompare.comparison}
+              error={retryCompare.error}
+              playedUci={moves[retry.ply]!}
+              bestSan={bestSan(retry.ply)}
+              onAgain={() => startRetry(retry.ply)}
+              onReveal={() => {
+                setRetry({ ...retry, revealed: true });
+                if (!retry.tried) navigate(showBefore(walk, retry.ply));
+              }}
+              onShow={(x, plies) => {
+                // Looking further means leaving the exercise; the tried line stays in the tree.
+                setRetry(null);
+                const w = explore(showBefore(walk, retry.ply), retry.ply, uciLine(x).slice(0, 12), plies, 'own');
+                if (w) navigate(w);
+              }}
+              onDone={() => openMistake(retry.ply)}
+              onEngineRetry={() => session?.retry()}
+            />
+          ) : (
+            <>
+              {tab === 'overview' && (
+                <OverviewPanel
+                  record={record}
+                  view={view}
+                  onReader={(s) => {
+                    setSide(s);
+                    setOrientation(s ?? 'w');
+                    void games.repo.setImportedSide(item.id, s).then(bumpData);
+                  }}
+                  scores={scores}
+                  marks={moments.map((m) => ({ node: m.ply + 1, color: classColor(c, m.class) }))}
+                  current={exploring ? null : node.id}
+                  summary={summary}
+                  complete={analysis?.complete ?? false}
+                  running={job.running}
+                  hasAnalysis={analysis !== null}
+                  moments={moments}
+                  sanOf={sanOf}
+                  onSelect={go}
+                  onStart={job.start}
+                  onMoment={(m) => {
+                    setTab('review');
+                    openMistake(m.ply);
                   }}
                 />
-                {canCompare &&
-                  (versus ? (
-                    <VersusGame comparison={versusCompare.comparison} view={view} running={versusCompare.running} />
-                  ) : (
-                    <Button
-                      title="Compare with the game move"
-                      variant="secondary"
-                      compact
-                      onPress={() => setVersus(true)}
-                      testID="compare-game"
+              )}
+              {tab === 'review' && exploring && (
+                <View style={{ gap: space.md }}>
+                  <VariationPanel
+                    tree={tree}
+                    from={exploring.from}
+                    line={line}
+                    best={live.analysis?.lines[0]?.moves[0] ?? null}
+                    thinking={!live.analysis?.complete}
+                    ended={status.terminal}
+                    onGoTo={(id) => navigate({ ...walk, review: { ...review, tree: goTo(tree, id) } })}
+                    onPlayBest={() => {
+                      const best = live.analysis?.lines[0]?.moves[0]?.uci;
+                      if (best) follow(tree.current, [best], 1, 'own');
+                    }}
+                  />
+                  {canCompare &&
+                    (versus ? (
+                      <VersusGame comparison={versusCompare.comparison} view={view} running={versusCompare.running} />
+                    ) : (
+                      <Button
+                        title="Compare with the game move"
+                        variant="secondary"
+                        compact
+                        onPress={() => setVersus(true)}
+                        testID="compare-game"
+                      />
+                    ))}
+                </View>
+              )}
+              {tab === 'review' && !exploring && (
+                <View style={{ gap: space.sm }}>
+                  {stops.length > 0 && (
+                    <MistakeNav
+                      position={stopIndex < 0 ? null : stopIndex + 1}
+                      total={stops.length}
+                      onPrevious={around.previous && (() => openMistake(around.previous!.ply))}
+                      onNext={around.next && (() => openMistake(around.next!.ply))}
                     />
-                  ))}
-              </View>
-            )}
-            {tab === 'review' && !exploring && (
-              <View style={{ gap: space.sm }}>
-                {stops.length > 0 && (
-                  <MistakeNav
-                    position={stopIndex < 0 ? null : stopIndex + 1}
-                    total={stops.length}
-                    onPrevious={around.previous && (() => openMistake(around.previous!.ply))}
-                    onNext={around.next && (() => openMistake(around.next!.ply))}
-                  />
-                )}
-                {move ? (
-                  <MovePanel
-                    key={move.ply}
-                    review={move}
-                    view={view}
-                    comparison={comparison}
-                    fenBefore={tree.nodes[move.ply]!.fen}
-                    san={tree.nodes[move.ply + 1]!.move!.san}
-                    bestSan={bestSan(move.ply)}
-                    own={side === move.mover}
-                    onBetter={() => {
-                      const better = comparison && (comparison.best ?? comparison.solution);
-                      follow(move.ply, better ? uciLine(better) : [move.best!], 1, 'better');
-                    }}
-                    onWhy={() => {
-                      const played = comparison?.attempt;
-                      follow(move.ply, played ? uciLine(played) : [moves[move.ply]!], 2, 'refutation');
-                    }}
-                    onRetry={() => startRetry(move.ply)}
-                  />
-                ) : analysis || job.running ? (
-                  <T muted>
-                    {about
-                      ? 'This move has not been analyzed yet.'
-                      : skipping
-                        ? 'Forward goes to your first mistake.'
-                        : `Step through the game with Forward${stops.length ? ', or go to the next mistake' : ''}.`}
-                  </T>
-                ) : (
-                  <Button title="Analyze game" onPress={job.start} />
-                )}
-                {analysis?.complete && stops.length === 0 && (
-                  <T muted>{mineOnly ? 'You made no mistakes.' : 'No mistakes by either side.'}</T>
-                )}
-                {side && analysis && (
-                  <SwitchRow
-                    title="Only stop at my mistakes"
-                    subtitle={
-                      skipping
-                        ? 'Forward and Back skip all other moves'
-                        : mineOnly && !analysis.complete
-                          ? 'Skips the other moves when the analysis is done'
-                          : 'Forward and Back go move by move'
-                    }
-                    value={mineOnly}
-                    onChange={setMineOnly}
-                  />
-                )}
-              </View>
-            )}
-            {tab === 'moves' && (
-              <GameMovesPanel
-                review={review}
-                reviews={reviews}
-                selected={about ? about.ply + 1 : null}
-                onGoTo={go}
-                onOpenLine={(from, nodes) => {
-                  if (finished) setTab('review');
-                  navigate(openLine(walk, nodes[0]!, from));
-                }}
-              />
-            )}
-            {tab === 'engine' && (
-              <EnginePanel
-                analysis={live.analysis}
-                view={view}
-                error={live.error}
-                onPlayLine={(ucis) => follow(tree.current, ucis, 1, 'own')}
-                onDeeper={() => setDeepKeys((k) => [...k, nodeKey])}
-                canDeepen={!deep}
-                arrows={arrowsOn}
-                onArrows={setArrowsOn}
-                autoReply={autoReply}
-                onAutoReply={setAutoReply}
-                onRetry={() => session?.retry()}
-                engineLabel={
-                  session?.info ? `${session.info.version} at full strength, on this device.` : 'Starting the engine…'
-                }
-              />
-            )}
-          </>
-        )}
-      </ScrollView>
+                  )}
+                  {move ? (
+                    <MovePanel
+                      key={move.ply}
+                      review={move}
+                      view={view}
+                      comparison={comparison}
+                      fenBefore={tree.nodes[move.ply]!.fen}
+                      san={tree.nodes[move.ply + 1]!.move!.san}
+                      bestSan={bestSan(move.ply)}
+                      own={side === move.mover}
+                      onBetter={() => {
+                        const better = comparison && (comparison.best ?? comparison.solution);
+                        follow(move.ply, better ? uciLine(better) : [move.best!], 1, 'better');
+                      }}
+                      onWhy={() => {
+                        const played = comparison?.attempt;
+                        follow(move.ply, played ? uciLine(played) : [moves[move.ply]!], 2, 'refutation');
+                      }}
+                      onRetry={() => startRetry(move.ply)}
+                    />
+                  ) : analysis || job.running ? (
+                    <T muted>
+                      {about
+                        ? 'This move has not been analyzed yet.'
+                        : skipping
+                          ? 'Forward goes to your first mistake.'
+                          : `Step through the game with Forward${stops.length ? ', or go to the next mistake' : ''}.`}
+                    </T>
+                  ) : (
+                    <Button title="Analyze game" onPress={job.start} />
+                  )}
+                  {analysis?.complete && stops.length === 0 && (
+                    <T muted>{mineOnly ? 'You made no mistakes.' : 'No mistakes by either side.'}</T>
+                  )}
+                  {side && analysis && (
+                    <SwitchRow
+                      title="Only stop at my mistakes"
+                      subtitle={
+                        skipping
+                          ? 'Forward and Back skip all other moves'
+                          : mineOnly && !analysis.complete
+                            ? 'Skips the other moves when the analysis is done'
+                            : 'Forward and Back go move by move'
+                      }
+                      value={mineOnly}
+                      onChange={setMineOnly}
+                    />
+                  )}
+                </View>
+              )}
+              {tab === 'moves' && (
+                <GameMovesPanel
+                  review={review}
+                  reviews={reviews}
+                  selected={about ? about.ply + 1 : null}
+                  onGoTo={go}
+                  onOpenLine={(from, nodes) => {
+                    if (finished) setTab('review');
+                    navigate(openLine(walk, nodes[0]!, from));
+                  }}
+                />
+              )}
+              {tab === 'engine' && (
+                <EnginePanel
+                  analysis={live.analysis}
+                  view={view}
+                  error={live.error}
+                  onPlayLine={(ucis) => follow(tree.current, ucis, 1, 'own')}
+                  onDeeper={() => setDeepKeys((k) => [...k, nodeKey])}
+                  canDeepen={!deep}
+                  arrows={arrowsOn}
+                  onArrows={setArrowsOn}
+                  autoReply={autoReply}
+                  onAutoReply={setAutoReply}
+                  onRetry={() => session?.retry()}
+                  engineLabel={
+                    session?.info ? `${session.info.version} at full strength, on this device.` : 'Starting the engine…'
+                  }
+                />
+              )}
+            </>
+          )}
+        </ScrollView>
+      </Split>
 
       <View
         style={[
           styles.toolbar,
-          { paddingBottom: insets.bottom + space.xs, borderTopColor: c.border, backgroundColor: c.surface },
+          {
+            paddingBottom: insets.bottom + space.xs,
+            paddingHorizontal: gutter(width, space.sm),
+            borderTopColor: c.border,
+            backgroundColor: c.surface,
+          },
         ]}
       >
         <IconButton

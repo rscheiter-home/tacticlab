@@ -25,7 +25,7 @@ import { canAbort, type GamePrefs } from '../services/games';
 import { useApp } from '../state/AppContext';
 import { EngineSlot, type EngineSession } from '../ui/analysis/EngineSlot';
 import { evalView } from '../domain/analysis/perspective';
-import { EvalBar } from '../ui/analysis/EvalBar';
+import { EVAL_BAR, EvalBar } from '../ui/analysis/EvalBar';
 import { useLiveAnalysis } from '../ui/analysis/useAnalysis';
 import { Board } from '../ui/board/Board';
 import { Button, Divider, EmptyState, IconButton, Loading, Row, SwitchRow, T } from '../ui/components';
@@ -35,6 +35,8 @@ import { EndSheet } from '../ui/game/EndSheet';
 import { PlayerBar } from '../ui/game/PlayerBar';
 import { useStartGame } from '../ui/game/useStartGame';
 import { BOARD_THEMES, radius, space } from '../ui/theme';
+import { Split } from '../ui/components/Split';
+import { boardSizeFor, gutter, layoutKind } from '../ui/layout';
 
 export default function GameScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -269,7 +271,14 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
   const readClock = useCallback(() => controller.clockNow(), [controller]);
 
   const extra = insets.top + insets.bottom + 330;
-  const boardSize = Math.floor(Math.min(width - (showBar ? 42 : 24), height - extra, 560) / 8) * 8;
+  const kind = layoutKind(width, height);
+  const boardSize = boardSizeFor({
+    width,
+    height,
+    phone: Math.min(width - (showBar ? 42 : 24), height - extra, 560),
+    chrome: insets.top + insets.bottom + 240,
+    share: 0.64,
+  });
   const bottom = orientation;
   const upper = bottom === 'w' ? 'b' : 'w';
   const last = ply > 0 ? game.moves[ply - 1]! : null;
@@ -323,35 +332,41 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
         <View style={{ width: 22 }} />
       </View>
 
-      <View style={{ flex: 1, justifyContent: 'center' }}>
-        <View style={{ paddingHorizontal: space.lg }}>{bar(upper)}</View>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: space.sm }}>
-          {showBar && (
-            <EvalBar
-              score={held}
-              view={evalView(settings.evalPerspective, you)}
-              height={boardSize}
-              orientation={orientation}
-              animate={settings.animations}
-            />
-          )}
-          <Board
-            fen={fen}
-            orientation={orientation}
-            size={boardSize}
-            theme={BOARD_THEMES[settings.boardTheme]}
-            movable={live && myTurn && !view.error ? you : null}
-            onMove={(uci) => controller.playerMove(uci)}
-            lastMove={last}
-            hintSquare={hintLevel === 1 && live ? (best?.from ?? null) : null}
-            arrows={arrows}
-            showCoordinates={settings.showCoordinates}
-            animate={settings.animations}
-            onInteract={(k) => haptic(k, settings.haptics)}
-          />
-        </View>
-        <View style={{ paddingHorizontal: space.lg }}>{bar(bottom)}</View>
-
+      <Split
+        kind={kind}
+        boardWidth={boardSize + (showBar ? EVAL_BAR : 0)}
+        board={
+          <>
+            <View style={{ paddingHorizontal: space.lg }}>{bar(upper)}</View>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginVertical: space.sm }}>
+              {showBar && (
+                <EvalBar
+                  score={held}
+                  view={evalView(settings.evalPerspective, you)}
+                  height={boardSize}
+                  orientation={orientation}
+                  animate={settings.animations}
+                />
+              )}
+              <Board
+                fen={fen}
+                orientation={orientation}
+                size={boardSize}
+                theme={BOARD_THEMES[settings.boardTheme]}
+                movable={live && myTurn && !view.error ? you : null}
+                onMove={(uci) => controller.playerMove(uci)}
+                lastMove={last}
+                hintSquare={hintLevel === 1 && live ? (best?.from ?? null) : null}
+                arrows={arrows}
+                showCoordinates={settings.showCoordinates}
+                animate={settings.animations}
+                onInteract={(k) => haptic(k, settings.haptics)}
+              />
+            </View>
+            <View style={{ paddingHorizontal: space.lg }}>{bar(bottom)}</View>
+          </>
+        }
+      >
         <View style={{ paddingHorizontal: space.lg, minHeight: 30, marginTop: space.xs }}>
           <T variant="caption" muted={!hintText} center testID="game-status">
             {status}
@@ -391,13 +406,18 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
             testID="show-result"
           />
         )}
-        <MoveStrip game={game} ply={ply} onGo={goPly} />
-      </View>
+        <MoveStrip key={kind} game={game} ply={ply} onGo={goPly} list={kind === 'wide'} />
+      </Split>
 
       <View
         style={[
           styles.toolbar,
-          { paddingBottom: insets.bottom + space.xs, borderTopColor: c.border, backgroundColor: c.surface },
+          {
+            paddingBottom: insets.bottom + space.xs,
+            paddingHorizontal: gutter(width, space.sm),
+            borderTopColor: c.border,
+            backgroundColor: c.surface,
+          },
         ]}
       >
         <IconButton label="Back" glyph="◀" onPress={() => goPly(ply - 1)} disabled={ply === 0} />
@@ -526,23 +546,49 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
 }
 
 /** Horizontal move list that follows the game. */
-function MoveStrip({ game, ply, onGo }: { game: Game; ply: number; onGo: (ply: number) => void }) {
+function MoveStrip({
+  game,
+  ply,
+  onGo,
+  list,
+}: {
+  game: Game;
+  ply: number;
+  onGo: (ply: number) => void;
+  /** Beside the board there is room for all moves in a card, instead of one line that scrolls sideways. */
+  list: boolean;
+}) {
   const { colors: c } = useApp();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const places = useRef(new Map<number, number>());
   useEffect(() => {
-    const x = places.current.get(ply);
+    const at = Math.max(0, (places.current.get(ply) ?? 0) - 120);
     if (ply >= game.moves.length) scroll.current?.scrollToEnd({ animated: true });
-    else scroll.current?.scrollTo({ x: Math.max(0, (x ?? 0) - 120), animated: true });
-  }, [ply, game.moves.length]);
+    else scroll.current?.scrollTo({ ...(list ? { y: at } : { x: at }), animated: true });
+  }, [ply, game.moves.length, list]);
+  if (list && game.moves.length === 0) return null;
   return (
     <ScrollView
       ref={scroll}
-      horizontal
+      horizontal={!list}
       showsHorizontalScrollIndicator={false}
       onContentSizeChange={() => ply >= game.moves.length && scroll.current?.scrollToEnd({ animated: false })}
-      style={{ flexGrow: 0, marginTop: space.xs }}
-      contentContainerStyle={{ paddingHorizontal: space.lg, alignItems: 'center', minHeight: 36 }}
+      style={[
+        { flexGrow: 0, marginTop: space.xs },
+        list && {
+          maxHeight: 420,
+          marginHorizontal: space.lg,
+          borderRadius: radius.lg,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: c.border,
+          backgroundColor: c.surface,
+        },
+      ]}
+      contentContainerStyle={
+        list
+          ? { flexDirection: 'row', flexWrap: 'wrap', padding: space.md }
+          : { paddingHorizontal: space.lg, alignItems: 'center', minHeight: 36 }
+      }
     >
       {game.moves.map((m, i) => {
         const on = ply === i + 1;
@@ -551,7 +597,7 @@ function MoveStrip({ game, ply, onGo }: { game: Game; ply: number; onGo: (ply: n
           <Pressable
             key={i}
             onPress={() => onGo(i + 1)}
-            onLayout={(e) => places.current.set(i + 1, e.nativeEvent.layout.x)}
+            onLayout={(e) => places.current.set(i + 1, e.nativeEvent.layout[list ? 'y' : 'x'])}
             accessibilityRole="button"
             accessibilityLabel={`Go to ${m.san}`}
             accessibilityState={{ selected: on }}

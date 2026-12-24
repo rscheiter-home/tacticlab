@@ -28,13 +28,15 @@ import type { EngineTransport } from '../engine/EngineService';
 import { ANALYSIS } from '../engine/engineInfo';
 import { useApp } from '../state/AppContext';
 import { EngineHost } from '../ui/analysis/EngineHost';
-import { EvalBar } from '../ui/analysis/EvalBar';
+import { EVAL_BAR, EvalBar } from '../ui/analysis/EvalBar';
 import { ComparePanel, EnginePanel, MovesPanel, type Side } from '../ui/analysis/panels';
 import { useComparison, useEngine, useLiveAnalysis } from '../ui/analysis/useAnalysis';
 import { Board } from '../ui/board/Board';
 import { Button, EmptyState, IconButton, Loading, Segmented, T } from '../ui/components';
 import { haptic, playSound } from '../ui/feedback';
 import { BOARD_THEMES, space } from '../ui/theme';
+import { Split } from '../ui/components/Split';
+import { boardSizeFor, gutter, layoutKind } from '../ui/layout';
 
 /**
  * Free analysis of a puzzle. Reads the puzzle and the recorded wrong moves,
@@ -107,7 +109,14 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
   const { settings, colors: c, analysisCache } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const boardSize = Math.floor(Math.min(width - 32, height * 0.44, 560) / 8) * 8;
+  const kind = layoutKind(width, height);
+  const boardSize = boardSizeFor({
+    width,
+    height,
+    phone: Math.min(width - 32, height * 0.44, 560),
+    chrome: insets.top + insets.bottom + 200,
+    share: 0.54,
+  });
   const player = puzzle.playerColor;
   const view = evalView(settings.evalPerspective, player);
   const rootFen = puzzle.startFen;
@@ -251,130 +260,150 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
         <View style={{ width: 22 }} />
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
-        <EvalBar score={score} view={view} height={boardSize} orientation={orientation} animate={settings.animations} />
-        <Board
-          fen={node.fen}
-          orientation={orientation}
-          size={boardSize}
-          theme={BOARD_THEMES[settings.boardTheme]}
-          movable={status.legalMoves > 0 ? status.turn : null}
-          onMove={onMove}
-          lastMove={node.move ? { from: node.move.from, to: node.move.to } : tree.rootLastMove}
-          arrows={arrows}
-          marker={node.tag === 'attempt' && node.move ? { square: node.move.to, kind: 'bad' } : null}
-          showCoordinates={settings.showCoordinates}
-          animate={settings.animations}
-          onInteract={(k) => {
-            if (k === 'select') haptic('select', settings.haptics);
-          }}
-        />
-      </View>
+      <Split
+        kind={kind}
+        boardWidth={boardSize + EVAL_BAR}
+        fill
+        board={
+          <>
+            <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6 }}>
+              <EvalBar
+                score={score}
+                view={view}
+                height={boardSize}
+                orientation={orientation}
+                animate={settings.animations}
+              />
+              <Board
+                fen={node.fen}
+                orientation={orientation}
+                size={boardSize}
+                theme={BOARD_THEMES[settings.boardTheme]}
+                movable={status.legalMoves > 0 ? status.turn : null}
+                onMove={onMove}
+                lastMove={node.move ? { from: node.move.from, to: node.move.to } : tree.rootLastMove}
+                arrows={arrows}
+                marker={node.tag === 'attempt' && node.move ? { square: node.move.to, kind: 'bad' } : null}
+                showCoordinates={settings.showCoordinates}
+                animate={settings.animations}
+                onInteract={(k) => {
+                  if (k === 'select') haptic('select', settings.haptics);
+                }}
+              />
+            </View>
 
-      <View style={styles.statusRow}>
-        <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
-          {score ? formatScore(score, view.color) : '…'}
-        </T>
-        <T variant="caption" muted numberOfLines={1} style={{ flex: 1 }} testID="analysis-status">
-          {score && !status.end ? `${view.label} · ` : ''}
-          {statusText}
-        </T>
-        <T variant="caption" muted>
-          {status.end ? '' : `${colorName(status.turn)} to move`}
-        </T>
-      </View>
+            <View style={styles.statusRow}>
+              <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="eval">
+                {score ? formatScore(score, view.color) : '…'}
+              </T>
+              <T variant="caption" muted numberOfLines={1} style={{ flex: 1 }} testID="analysis-status">
+                {score && !status.end ? `${view.label} · ` : ''}
+                {statusText}
+              </T>
+              <T variant="caption" muted>
+                {status.end ? '' : `${colorName(status.turn)} to move`}
+              </T>
+            </View>
+          </>
+        }
+      >
+        <View style={{ paddingHorizontal: space.lg }}>
+          <Segmented<Tab>
+            options={[
+              { value: 'compare', label: attempt ? 'Compare' : 'Solution' },
+              { value: 'engine', label: 'Engine' },
+              { value: 'moves', label: 'Moves' },
+            ]}
+            value={tab}
+            onChange={setTab}
+            testID="analysis-tabs"
+          />
+        </View>
 
-      <View style={{ paddingHorizontal: space.lg }}>
-        <Segmented<Tab>
-          options={[
-            { value: 'compare', label: attempt ? 'Compare' : 'Solution' },
-            { value: 'engine', label: 'Engine' },
-            { value: 'moves', label: 'Moves' },
-          ]}
-          value={tab}
-          onChange={setTab}
-          testID="analysis-tabs"
-        />
-      </View>
-
-      <ScrollView key={tab} style={{ flex: 1 }} contentContainerStyle={{ padding: space.lg, paddingTop: space.md }}>
-        {tab === 'compare' && (
-          <View style={{ gap: space.md }}>
-            {attempts.length > 1 && (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                {attempts.map((x, i) => (
-                  <Button
-                    key={x.afterNode}
-                    title={x.san}
-                    accessibilityLabel={`Compare my attempt ${x.san}`}
-                    compact
-                    variant={i === attemptIndex ? 'primary' : 'secondary'}
-                    onPress={() => goAttempt(i)}
-                  />
-                ))}
-              </View>
-            )}
-            <ComparePanel
-              comparison={cmp.comparison}
+        <ScrollView key={tab} style={{ flex: 1 }} contentContainerStyle={{ padding: space.lg, paddingTop: space.md }}>
+          {tab === 'compare' && (
+            <View style={{ gap: space.md }}>
+              {attempts.length > 1 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                  {attempts.map((x, i) => (
+                    <Button
+                      key={x.afterNode}
+                      title={x.san}
+                      accessibilityLabel={`Compare my attempt ${x.san}`}
+                      compact
+                      variant={i === attemptIndex ? 'primary' : 'secondary'}
+                      onPress={() => goAttempt(i)}
+                    />
+                  ))}
+                </View>
+              )}
+              <ComparePanel
+                comparison={cmp.comparison}
+                view={view}
+                running={cmp.running}
+                error={cmp.error}
+                side={side}
+                onSide={showSide}
+                onPlayReply={(x) => follow(beforeNode, lineOf(x), 2)}
+                onDeeper={() => setDeepKeys((k) => [...k, compareKey])}
+                canDeepen={!deepKeys.includes(compareKey)}
+                onRetry={retry}
+              />
+              <T variant="caption" muted>
+                Show the position
+              </T>
+              <Segmented
+                options={starts}
+                value={String(tree.current)}
+                onChange={(v) => {
+                  setSide(null);
+                  navigate(goTo(tree, Number(v)));
+                }}
+                testID="start-position"
+              />
+            </View>
+          )}
+          {tab === 'engine' && (
+            <EnginePanel
+              analysis={live.analysis}
               view={view}
-              running={cmp.running}
-              error={cmp.error}
-              side={side}
-              onSide={showSide}
-              onPlayReply={(x) => follow(beforeNode, lineOf(x), 2)}
-              onDeeper={() => setDeepKeys((k) => [...k, compareKey])}
-              canDeepen={!deepKeys.includes(compareKey)}
+              error={live.error}
+              onPlayLine={(ucis) => follow(tree.current, ucis.slice(0, 12), 1)}
+              onDeeper={() => setDeepKeys((k) => [...k, movesKey])}
+              canDeepen={!deep}
+              arrows={arrowsOn}
+              onArrows={setArrowsOn}
+              autoReply={autoReply}
+              onAutoReply={setAutoReply}
               onRetry={retry}
+              engineLabel={
+                info
+                  ? `${info.version}, on this device. Started in ${(info.startupMs / 1000).toFixed(1)} s.`
+                  : 'Starting the engine…'
+              }
             />
-            <T variant="caption" muted>
-              Show the position
-            </T>
-            <Segmented
-              options={starts}
-              value={String(tree.current)}
-              onChange={(v) => {
+          )}
+          {tab === 'moves' && (
+            <MovesPanel
+              tree={tree}
+              onGoTo={(id) => {
                 setSide(null);
-                navigate(goTo(tree, Number(v)));
+                navigate(goTo(tree, id));
               }}
-              testID="start-position"
             />
-          </View>
-        )}
-        {tab === 'engine' && (
-          <EnginePanel
-            analysis={live.analysis}
-            view={view}
-            error={live.error}
-            onPlayLine={(ucis) => follow(tree.current, ucis.slice(0, 12), 1)}
-            onDeeper={() => setDeepKeys((k) => [...k, movesKey])}
-            canDeepen={!deep}
-            arrows={arrowsOn}
-            onArrows={setArrowsOn}
-            autoReply={autoReply}
-            onAutoReply={setAutoReply}
-            onRetry={retry}
-            engineLabel={
-              info
-                ? `${info.version}, on this device. Started in ${(info.startupMs / 1000).toFixed(1)} s.`
-                : 'Starting the engine…'
-            }
-          />
-        )}
-        {tab === 'moves' && (
-          <MovesPanel
-            tree={tree}
-            onGoTo={(id) => {
-              setSide(null);
-              navigate(goTo(tree, id));
-            }}
-          />
-        )}
-      </ScrollView>
+          )}
+        </ScrollView>
+      </Split>
 
       <View
         style={[
           styles.toolbar,
-          { paddingBottom: insets.bottom + space.xs, borderTopColor: c.border, backgroundColor: c.surface },
+          {
+            paddingBottom: insets.bottom + space.xs,
+            paddingHorizontal: gutter(width, space.sm),
+            borderTopColor: c.border,
+            backgroundColor: c.surface,
+          },
         ]}
       >
         <IconButton label="Reset" glyph="↺" onPress={() => navigate(toStart(tree))} disabled={tree.current === ROOT} />

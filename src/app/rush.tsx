@@ -19,6 +19,7 @@ import { Button, Card, T } from '../ui/components';
 import { haptic, playSound } from '../ui/feedback';
 import { BOARD_THEMES, radius, space } from '../ui/theme';
 import { usePuzzleController } from '../ui/usePuzzleController';
+import { boardSizeFor } from '../ui/layout';
 
 /**
  * Puzzle Rush: 3 minutes, 3 strikes, puzzles get progressively harder.
@@ -29,7 +30,13 @@ export default function RushScreen() {
   const { trainer, settings, colors: c, bumpData } = useApp();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const boardSize = Math.floor(Math.min(width, height * 0.58, 640) / 8) * 8;
+  const boardSize = boardSizeFor({
+    width,
+    height,
+    phone: Math.min(width, height * 0.58, 640),
+    chrome: insets.top + insets.bottom + 230,
+    share: 0.66,
+  });
 
   const [phase, setPhase] = useState<'intro' | 'playing' | 'done'>('intro');
   const [rush, setRush] = useState<RushState>(newRush(0));
@@ -161,7 +168,16 @@ export default function RushScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: c.bg, paddingTop: insets.top + space.sm, paddingHorizontal: space.lg }}>
         {close}
-        <View style={{ flex: 1, justifyContent: 'center', gap: space.lg }}>
+        <View
+          style={{
+            flex: 1,
+            justifyContent: 'center',
+            gap: space.lg,
+            width: '100%',
+            maxWidth: 480,
+            alignSelf: 'center',
+          }}
+        >
           <Text style={{ fontSize: 56, textAlign: 'center' }}>{phase === 'done' ? (newBest ? '🏆' : '⏱') : '⏱'}</Text>
           <T variant="display" center>
             {phase === 'done' ? `${rush.score} solved` : 'Puzzle Rush'}
