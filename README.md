@@ -124,3 +124,13 @@ Copyright (C) 2026 the TacticLab authors. TacticLab is free software under the [
 4. The APK is at `android/app/build/outputs/apk/release/app-release.apk`.
 
 The release key lives in `credentials/` (git-ignored). Back it up: Android only installs updates signed with the same key.
+
+## Google Play internal test
+
+TacticLab 1.1.0 (versionCode 2) went live on the internal test track on 2026-12-24, under the SIXOUT Apps account. Only invited Google accounts (list `TacticLabAndroidTesters` in Play Console, up to 100) can join through the test link. It is not a public release: that needs the store listing, content forms, and a closed test with at least 12 testers for 14 days.
+
+- Play signs with the same key as the sideloaded APKs, so a Play install should update a sideloaded copy (not tried on a device yet).
+- Google's automatic protection (installer check) is off, because the app is also shared as an APK.
+- Until Google reviews the app, testers may see the name `io.tacticlab.app (unreviewed)`.
+
+To update: bump `expo.android.versionCode`, prebuild, run `./gradlew app:bundleRelease` with the same signing properties as the APK, then create a release under Test and release > Internal testing and upload `android/app/build/outputs/bundle/release/app-release.aab`.
