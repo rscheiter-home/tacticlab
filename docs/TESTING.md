@@ -240,3 +240,8 @@ On 2026-12-24 the app was checked on the iPad Pro 13-inch (M5) simulator, iOS 26
 On the release commit: TypeScript, ESLint, Prettier and all 237 tests passed (177 unit, 60 integration). The archive contains version 1.2.0 (7) for iPhone and iPad.
 
 Checked by eye on the iPad Pro 13-inch simulator only. Not tested: a real iPad, smaller iPads, two apps side by side, VoiceOver, and build 7 on an iPhone.
+
+### Physical iPad and Android build (2026-12-25)
+
+- iOS 1.2.0 (7), built from tag `v1.2.0-build7`, installs and starts on a 12.9-inch iPad Pro (2nd generation, iPadOS 17.7.12). Only the install and the running process were checked, not the screens.
+- Android 1.2.0 (3) is built and signed, with the privacy policy link and without the foreground service permission. It has not run on a device. Unit (177) and integration (60) tests pass.

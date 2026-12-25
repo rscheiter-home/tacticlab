@@ -1,6 +1,6 @@
 # Google Play listing
 
-Prepared on 2026-12-25 for a closed test. On the same day everything below was saved in the Play Console, except the foreground service section and the AI label on the graphics. The new build is not uploaded and nothing was sent for review. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
+Prepared on 2026-12-25 for a closed test. On the same day everything below was saved in the Play Console, except the foreground service section. The new build is not uploaded and nothing was sent for review. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
 
 ## Build
 
@@ -74,7 +74,7 @@ Source code: https://github.com/rscheiter-home/tacticlab
 
 **Graphics** (in `docs/play-store/`): icon 512 x 512, feature graphic 1024 x 500, five phone screenshots 1440 x 2560.
 
-The screenshots come from the iPhone version, with the status bar cropped off, on a green 9:16 background with a caption, because Google accepts only 16:9 or 9:16. Google also asks whether graphics were created or edited with AI.
+The screenshots come from the iPhone version, with the status bar cropped off, on a green 9:16 background with a caption, because Google accepts only 16:9 or 9:16. Google also asks whether graphics were created or edited with AI. They were, and the owner chose not to label them.
 
 ## Closed test
 
