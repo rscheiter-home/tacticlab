@@ -234,3 +234,9 @@ On 2026-12-24 the app was checked on the iPad Pro 13-inch (M5) simulator, iOS 26
 - VoiceOver navigation
 - Using the app on the physical iPhone beyond launch, and any physical Android phone
 - End-to-end UI automation: no Maestro or Detox setup yet (neither is installed; adding one is a future step)
+
+## Release checks for 1.2.0 (2026-12-24)
+
+On the release commit: TypeScript, ESLint, Prettier and all 237 tests passed (177 unit, 60 integration). The archive contains version 1.2.0 (7) for iPhone and iPad.
+
+Checked by eye on the iPad Pro 13-inch simulator only. Not tested: a real iPad, smaller iPads, two apps side by side, VoiceOver, and build 7 on an iPhone.

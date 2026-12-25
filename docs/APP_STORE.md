@@ -107,3 +107,17 @@ Submitted, approved and released on 2026-12-22. Source: tag `v1.1.0-build6`. Rel
 Game review is now one clear walkthrough. Step through your game, jump from mistake to mistake, explore the better move or see why yours failed, then return to exactly where you were.
 
 Evaluations are now shown from your side: plus means you are better, whichever color you play. Prefer the traditional view? Switch to White's side in Settings.
+
+## Version 1.2.0 (build 7)
+
+Adds iPad support. Submitted on 2026-12-24, waiting for review. Source: tag `v1.2.0-build7`. Release is automatic after approval.
+
+The iPad screenshots are for the 13-inch size (2752 x 2064, landscape), taken on the iPad Pro 13-inch simulator on 2026-12-24: a mistake in game review, the review overview, a solved puzzle, a game with assistance, and Play. The iPhone screenshots are unchanged.
+
+**What's New**
+
+TacticLab now runs on iPad. Boards are much larger, and in landscape the analysis, moves and game review sit beside the board instead of under it. Turn your iPad at any time and carry on where you were.
+
+**Added to the notes for App Review**
+
+Version 1.2.0 adds iPad support. The features are the same as on iPhone. On iPad, the panels are beside the board in landscape and under it in portrait. The screen recording shows version 1.0.0 on iPhone.
