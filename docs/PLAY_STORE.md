@@ -1,6 +1,6 @@
 # Google Play listing
 
-Prepared on 2026-12-25 for a closed test. On the same day everything below was saved in the Play Console, except the content rating, the foreground service section and the AI label on the graphics. The new build is not uploaded and nothing was sent for review. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
+Prepared on 2026-12-25 for a closed test. On the same day everything below was saved in the Play Console, except the foreground service section and the AI label on the graphics. The new build is not uploaded and nothing was sent for review. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
 
 ## Build
 
@@ -8,7 +8,7 @@ Android 1.2.0, version code 3. The internal test has 1.1.0, version code 2.
 
 The version code 2 bundle asks for `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, which `expo-audio` adds by default. TacticLab plays only short move sounds while it is open, so `enableBackgroundPlayback` is now off. `SYSTEM_ALERT_WINDOW` is blocked too.
 
-Before uploading: Google requires a link to the privacy policy inside the app. Add one to Settings and rebuild.
+Google requires a link to the privacy policy inside the app: Settings, About, "Privacy policy".
 
 ## App content
 
@@ -27,6 +27,8 @@ Before uploading: Google requires a link to the privacy policy inside the app. A
 | Foreground service | Should no longer apply once version code 3 replaces version code 2                                                             |
 
 The questions behind the content rating, target audience and later data safety pages are not visible until earlier steps are saved. Check each one against this table when it appears.
+
+The ratings from the questionnaire are the lowest in every region, such as USK all ages, PEGI 3 and ESRB Everyone.
 
 Including ages under 13 would bring the app under Google's Families policy.
 

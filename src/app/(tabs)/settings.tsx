@@ -7,7 +7,7 @@ import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { APP_NAME, SOURCE_URL } from '../../config';
+import { APP_NAME, PRIVACY_URL, SOURCE_URL } from '../../config';
 import { DATASET_INFO } from '../../data/datasetInfo';
 import { ImportError } from '../../domain/exportFormat';
 import type { EvalPerspective } from '../../domain/analysis/perspective';
@@ -330,6 +330,13 @@ export default function SettingsScreen() {
           title="Source code"
           subtitle={`${APP_NAME} is free software under the GPL-3.0`}
           onPress={() => void Linking.openURL(SOURCE_URL)}
+        />
+        <Divider />
+        <Row
+          title="Privacy policy"
+          subtitle="Opens in your browser"
+          onPress={() => void Linking.openURL(PRIVACY_URL)}
+          testID="privacy-policy"
         />
         <Divider />
         <Row
