@@ -1,6 +1,6 @@
 # Google Play listing
 
-Prepared on 2026-12-25 for a closed test. On the same day everything below was saved in the Play Console, except the foreground service section. The new build is not uploaded and nothing was sent for review. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
+Prepared on 2026-12-25 for a closed test. On the same day version 1.2.0 (3) was uploaded and all 14 changes were submitted for review. Google first runs automatic checks; the review itself typically takes up to 7 days. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
 
 ## Build
 
@@ -78,7 +78,9 @@ The screenshots come from the iPhone version, with the status bar cropped off, o
 
 ## Closed test
 
-- Countries: the testers' countries
+- Track: Alpha, `4698945738610299095`
+- Countries: Germany and the United States
 - Testers: the list `TacticLabAndroidTesters`
-- Release notes: "Clearer game review, evaluations from your side, and larger layouts on tablets."
+- Release notes: "Larger boards and side-by-side panels on wide screens such as tablets. New privacy policy link in Settings. Fewer permissions."
 - Production access needs at least 12 testers opted in for 14 days in a row.
+- Google opts games in to Google Play Games on PC by default. This can be turned off in Advanced settings.
