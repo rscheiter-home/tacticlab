@@ -1,6 +1,6 @@
 # Google Play listing
 
-Prepared on 2026-12-25 for a closed test. On the same day version 1.2.0 (3) was uploaded and all 14 changes were submitted for review. Google first runs automatic checks; the review itself typically takes up to 7 days. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
+Prepared on 2026-12-25 for a closed test. On the same day version 1.2.0 (3) was uploaded and all 14 changes were submitted for review. Google published them the same day, and the closed test (Alpha) is active. Testers on the email list join at https://play.google.com/apps/testing/io.tacticlab.app. The aim is a Google review, because Google refuses to install the unreviewed internal test for testers under 18. Google does not document that a review lifts this limit.
 
 ## Build
 
