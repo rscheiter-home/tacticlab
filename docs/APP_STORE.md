@@ -110,7 +110,7 @@ Evaluations are now shown from your side: plus means you are better, whichever c
 
 ## Version 1.2.0 (build 7)
 
-Adds iPad support. Submitted on 2026-12-24, waiting for review. Source: tag `v1.2.0-build7`. Release is automatic after approval.
+Adds iPad support. Submitted on 2026-12-24, approved and released automatically on 2026-12-25 at 23:46 PST (2026-12-26 07:46 UTC). Source: tag `v1.2.0-build7`.
 
 The iPad screenshots are for the 13-inch size (2752 x 2064, landscape), taken on the iPad Pro 13-inch simulator on 2026-12-24: a mistake in game review, the review overview, a solved puzzle, a game with assistance, and Play. The iPhone screenshots are unchanged.
 
