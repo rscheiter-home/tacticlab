@@ -143,6 +143,19 @@ export class ProgressRepo {
     return res.lastInsertRowId;
   }
 
+  async completeAttempt(
+    id: number,
+    a: Pick<AttemptInput, 'durationMs' | 'hints' | 'revealed' | 'wrongMoves'>,
+  ): Promise<void> {
+    await this.db.run('UPDATE attempts SET duration_ms = ?, hints = ?, revealed = ?, wrong_moves = ? WHERE id = ?', [
+      Math.round(a.durationMs),
+      a.hints,
+      a.revealed ? 1 : 0,
+      JSON.stringify(a.wrongMoves),
+      id,
+    ]);
+  }
+
   async attemptCountFor(puzzleId: string): Promise<number> {
     const r = await this.db.first<{ n: number }>('SELECT COUNT(*) AS n FROM attempts WHERE puzzle_id = ?', [puzzleId]);
     return r?.n ?? 0;

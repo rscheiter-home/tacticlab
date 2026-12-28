@@ -17,7 +17,8 @@ import type { Appearance, BoardThemeKey } from '../../domain/settings';
 import type { Difficulty } from '../../domain/training';
 import { useApp } from '../../state/AppContext';
 import { Board } from '../../ui/board/Board';
-import { Card, Divider, Row, Screen, SectionTitle, Segmented, SwitchRow, T } from '../../ui/components';
+import { Button, Card, Divider, Row, Screen, SectionTitle, Segmented, SwitchRow, T } from '../../ui/components';
+import { Sheet } from '../../ui/components/Sheet';
 import { BOARD_THEMES, radius, space } from '../../ui/theme';
 
 const PREVIEW_FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
@@ -26,6 +27,7 @@ const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 export default function SettingsScreen() {
   const { trainer, settings, updateSettings, colors: c, bumpData, player } = useApp();
   const [busy, setBusy] = useState<null | 'export' | 'import'>(null);
+  const [levelOpen, setLevelOpen] = useState(false);
   const [meta, setMeta] = useState<Record<string, string>>({});
 
   useEffect(() => {
@@ -124,17 +126,11 @@ export default function SettingsScreen() {
       ],
     );
 
-  const recalibrate = () =>
-    Alert.alert('Set your level', 'Choose a new starting rating. Your history is kept.', [
-      ...STARTING_LEVELS.map((l) => ({
-        text: `${l.label} (~${l.rating})`,
-        onPress: async () => {
-          await trainer.completeOnboarding(l.rating);
-          bumpData();
-        },
-      })),
-      { text: 'Cancel', style: 'cancel' as const },
-    ]);
+  const setLevel = async (rating: number) => {
+    setLevelOpen(false);
+    await trainer.completeOnboarding(rating);
+    bumpData();
+  };
 
   return (
     <Screen>
@@ -272,7 +268,8 @@ export default function SettingsScreen() {
         <Row
           title="Set my level"
           subtitle={`Current puzzle rating ${Math.round(player.rating)}`}
-          onPress={recalibrate}
+          onPress={() => setLevelOpen(true)}
+          testID="set-level"
         />
       </Card>
 
@@ -351,6 +348,30 @@ export default function SettingsScreen() {
           subtitle="Chess pieces by Colin M.L. Burnett (BSD). Rules by chess.js (BSD-2). Not affiliated with Lichess."
         />
       </Card>
+      {/* A sheet, not an alert: Android alerts show three buttons at most. */}
+      <Sheet visible={levelOpen} onClose={() => setLevelOpen(false)} title="Set your level" testID="level-sheet">
+        <T muted style={{ marginBottom: space.md }}>
+          Choose a new starting rating. Your history is kept.
+        </T>
+        {STARTING_LEVELS.map((l, i) => (
+          <View key={l.label}>
+            {i > 0 && <Divider />}
+            <Row
+              title={l.label}
+              subtitle={`Puzzle rating ${l.rating}`}
+              onPress={() => void setLevel(l.rating)}
+              testID={`set-level-${i}`}
+            />
+          </View>
+        ))}
+        <Button
+          title="Cancel"
+          variant="secondary"
+          onPress={() => setLevelOpen(false)}
+          style={{ marginTop: space.md }}
+          testID="set-level-cancel"
+        />
+      </Sheet>
     </Screen>
   );
 }

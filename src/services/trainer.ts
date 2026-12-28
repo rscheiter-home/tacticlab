@@ -33,6 +33,7 @@ export interface PlayerState {
 }
 
 export interface AttemptResult {
+  attemptId: number;
   outcome: Outcome;
   rated: boolean;
   ratingBefore: number;
@@ -191,7 +192,7 @@ export class Trainer {
     return this.progress.transaction(async () => {
       const player = await this.player();
       const ratingAfter = rated ? updateRating(player.rating, player.games, puzzle.rating, o) : player.rating;
-      await this.progress.insertAttempt({
+      const attemptId = await this.progress.insertAttempt({
         puzzleId: puzzle.id,
         mode,
         startedAt,
@@ -217,7 +218,20 @@ export class Trainer {
         if (next && next !== existing) await this.progress.saveReview(next);
       }
       if (mode === 'workout' && workoutDay) await this.markWorkoutDoneInTx(workoutDay, puzzle.id, now);
-      return { outcome: o, rated, ratingBefore: player.rating, ratingAfter };
+      return { attemptId, outcome: o, rated, ratingBefore: player.rating, ratingAfter };
+    });
+  }
+
+  /**
+   * Fills in how a missed puzzle ended. The miss itself (outcome, rating,
+   * review schedule) was settled by recordAttempt and does not change.
+   */
+  async completeAttempt(attemptId: number, state: SessionState, startedAt: number, pausedMs = 0): Promise<void> {
+    await this.progress.completeAttempt(attemptId, {
+      durationMs: Math.max(0, this.now() - startedAt - pausedMs),
+      hints: state.hintsUsed,
+      revealed: state.revealed,
+      wrongMoves: state.wrongMoves,
     });
   }
 

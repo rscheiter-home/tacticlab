@@ -245,3 +245,10 @@ Checked by eye on the iPad Pro 13-inch simulator only. Not tested: a real iPad, 
 
 - iOS 1.2.0 (7), built from tag `v1.2.0-build7`, installs and starts on a 12.9-inch iPad Pro (2nd generation, iPadOS 17.7.12). Only the install and the running process were checked, not the screens.
 - Android 1.2.0 (3) is built and signed, with the privacy policy link and without the foreground service permission. It has not run on a device. Unit (177) and integration (60) tests pass.
+
+## Lost miss and level picker (2026-12-28)
+
+- `npm run check` parts: types, ESLint and Prettier clean; 177 unit and 65 integration tests passed. Five new ones cover the stored miss: app closed after a wrong move, solved after a miss, same result as one write at the end, "Solution" during the flash, and a failed first write.
+- iPad Pro 13-inch simulator (iOS 26.5), release JavaScript in the existing native build. Workout, wrong move, app ended one second later: miss, rating change (1200 to 1178), review and workout slot were stored, and the workout went on with the next puzzle. Wrong moves followed by solving: one attempt, one rating change, both wrong moves kept.
+- "Set my level": all five levels and Cancel are shown, Cancel changes nothing, a choice changes the rating and keeps the history.
+- Not tested: a physical device, and Android. The level picker was the Android bug, so check it there before the next release.

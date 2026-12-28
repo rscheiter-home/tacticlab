@@ -1,3 +1,5 @@
+import { Chess } from 'chess.js';
+
 import { preparePuzzle, validatePuzzle } from '../../src/domain/puzzle';
 import {
   playMove,
@@ -10,6 +12,7 @@ import { DAY_MS } from '../../src/domain/srs';
 import { ProgressRepo } from '../../src/data/progressRepo';
 import { PuzzleRepo } from '../../src/data/puzzleRepo';
 import { migrate, SCHEMA_VERSION } from '../../src/data/migrations';
+import { AttemptRecorder } from '../../src/services/attemptRecorder';
 import { Trainer } from '../../src/services/trainer';
 import type { PuzzleRecord } from '../../src/domain/puzzle';
 import { testDb } from '../helpers/nodeSql';
@@ -291,6 +294,119 @@ describe('Trainer', () => {
     expect((await b.trainer.progress.totals()).attempts).toBe(0);
     expect((await b.trainer.settings()).sound).toBe(false);
     expect((await b.trainer.player()).onboarded).toBe(false);
+  });
+});
+
+describe('a miss is stored when it happens', () => {
+  /** The state right after one legal wrong first move. */
+  function wrong(p: PuzzleRecord): SessionState {
+    const s = startSession(preparePuzzle(p));
+    for (const m of new Chess(s.fen).moves({ verbose: true })) {
+      const r = playMove(s, m.from + m.to + (m.promotion ?? ''));
+      if (r.verdict === 'wrong') return r.state;
+    }
+    throw new Error('no wrong move');
+  }
+  function finishFrom(start: SessionState): SessionState {
+    let s = start;
+    while (s.phase !== 'solved') {
+      const r = playMove(s, s.puzzle.solution[s.ply]!);
+      s = r.state.phase === 'opponent' ? playOpponent(r.state).state : r.state;
+    }
+    return s;
+  }
+  const rows = (sql: Awaited<ReturnType<typeof setup>>['sql']) =>
+    sql.all<{ outcome: string; hints: number; duration_ms: number; wrong_moves: string; rated: number }>(
+      'SELECT outcome, hints, duration_ms, wrong_moves, rated FROM attempts ORDER BY id',
+    );
+
+  it('keeps the miss when the app closes, and gives no credit for solving it afterwards', async () => {
+    const { sql, trainer, now } = await setup();
+    await trainer.completeOnboarding(1500);
+    const w = await trainer.buildWorkout(5);
+    const config = { mode: 'workout', day: w.day } as const;
+    const p = (await trainer.nextPuzzle(config, []))!;
+    await new AttemptRecorder(trainer, p, 'workout', now.t, w.day).miss(wrong(p), 0);
+    // The app is gone here: finish() never runs.
+
+    const after = await trainer.player();
+    expect(after.rating).toBeLessThan(1500);
+    expect(after.games).toBe(1);
+    expect((await trainer.progress.getReview(p.id))?.puzzleId).toBe(p.id);
+    // Reopened: the workout goes on with another puzzle.
+    expect((await trainer.nextPuzzle(config, []))!.id).not.toBe(p.id);
+    // Solving the same puzzle later in any other way changes no rating.
+    const again = await new AttemptRecorder(trainer, p, 'single', now.t).finish(solve(p), 0);
+    expect(again!.rated).toBe(false);
+    expect((await trainer.player()).rating).toBe(after.rating);
+    expect((await rows(sql)).map((r) => r.outcome)).toEqual(['failed', 'solved']);
+  });
+
+  it('counts a miss that is then solved once, with the final details', async () => {
+    const { sql, trainer, now } = await setup();
+    await trainer.completeOnboarding(1500);
+    const p = (await trainer.nextPuzzle({ mode: 'adaptive' }, []))!;
+    const rec = new AttemptRecorder(trainer, p, 'adaptive', now.t);
+    now.t += 5_000;
+    const missed = wrong(p);
+    await rec.miss(missed, 0);
+    const mid = await trainer.player();
+    const review = await trainer.progress.getReview(p.id);
+    now.t += 30_000;
+    const r = await rec.finish(finishFrom({ ...missed, hintsUsed: 1 }), 10_000);
+
+    expect(r).toMatchObject({ outcome: 'failed', rated: true, ratingBefore: 1500, ratingAfter: mid.rating });
+    expect(await trainer.player()).toEqual(mid);
+    expect(await trainer.progress.getReview(p.id)).toEqual(review);
+    const stored = await rows(sql);
+    expect(stored).toHaveLength(1);
+    expect(stored[0]).toMatchObject({ outcome: 'failed', hints: 1, duration_ms: 25_000 });
+    expect(JSON.parse(stored[0]!.wrong_moves)).toEqual(missed.wrongMoves);
+    // A retry is not stored.
+    expect(await rec.finish(solve(p), 0)).toBeNull();
+    await rec.miss(missed, 0);
+    expect(await rows(sql)).toHaveLength(1);
+  });
+
+  it('gives the same result as storing the whole attempt at the end', async () => {
+    const early = await setup();
+    const late = await setup();
+    const p = (await early.trainer.nextPuzzle({ mode: 'adaptive' }, []))!;
+    const missed = wrong(p);
+    const done = finishFrom(missed);
+    const rec = new AttemptRecorder(early.trainer, p, 'adaptive', early.now.t);
+    await rec.miss(missed, 0);
+    await rec.finish(done, 0);
+    await late.trainer.recordAttempt(p, 'adaptive', done, late.now.t);
+    expect(await early.trainer.progress.dumpTables()).toEqual(await late.trainer.progress.dumpTables());
+  });
+
+  it('waits for a miss that is still being written, and keeps its wrong move', async () => {
+    const { sql, trainer, now } = await setup();
+    const p = (await trainer.nextPuzzle({ mode: 'adaptive' }, []))!;
+    const rec = new AttemptRecorder(trainer, p, 'adaptive', now.t);
+    const missed = wrong(p);
+    // "Solution" tapped while the wrong move is still shown: that state has no mistake in it.
+    await Promise.all([rec.miss(missed, 0), rec.finish(fail(p), 0)]);
+    const stored = await rows(sql);
+    expect(stored).toHaveLength(1);
+    expect(JSON.parse(stored[0]!.wrong_moves)).toEqual(missed.wrongMoves);
+  });
+
+  it('stores the attempt at the end when the early write failed', async () => {
+    const { sql, trainer, now } = await setup();
+    const p = (await trainer.nextPuzzle({ mode: 'adaptive' }, []))!;
+    let calls = 0;
+    const flaky = {
+      recordAttempt: (...a: Parameters<Trainer['recordAttempt']>) =>
+        ++calls === 1 ? Promise.reject(new Error('disk')) : trainer.recordAttempt(...a),
+      completeAttempt: trainer.completeAttempt.bind(trainer),
+    };
+    const rec = new AttemptRecorder(flaky, p, 'adaptive', now.t);
+    const missed = wrong(p);
+    await rec.miss(missed, 0);
+    expect((await rec.finish(finishFrom(missed), 0))!.outcome).toBe('failed');
+    expect(await rows(sql)).toHaveLength(1);
   });
 });
 

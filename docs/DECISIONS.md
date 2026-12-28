@@ -169,3 +169,9 @@ Replaces the display part of D33. White's score everywhere was consistent, but a
 Colors never follow the setting: green is good for the player. Classes never do either: they are computed from the side that moved.
 
 An imported game has one side, the one it is reviewed from. A separate "review side" next to "the side I played" would have been two nearly identical choices.
+
+## D35. A miss is stored when it happens, not when the puzzle ends
+
+D6 promised that a failed first try counts, but the attempt was written only at the end of the puzzle. Closing the puzzle, or iOS ending the app in the background, erased the miss, and a workout then served the same puzzle for full credit. Now the first wrong move settles outcome, rating, review schedule and workout slot in one transaction (`AttemptRecorder`), and the end of the puzzle only adds solving time, hints and further wrong moves to that row.
+
+Cost: the rating in the header changes at the wrong move instead of at the end. Turned down: storing the miss when the puzzle is closed, which would still lose it when the app is ended from outside. A hint without a wrong move is still forgotten when the puzzle is closed.

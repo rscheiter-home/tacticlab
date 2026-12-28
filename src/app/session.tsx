@@ -9,6 +9,7 @@ import type { PuzzleRecord } from '../domain/puzzle';
 import type { SessionState } from '../domain/puzzleSession';
 import { categoriesForTags, categoryByKey } from '../domain/themes';
 import type { ModeKey, SessionConfig } from '../domain/training';
+import { AttemptRecorder } from '../services/attemptRecorder';
 import type { AttemptResult } from '../services/trainer';
 import { useApp } from '../state/AppContext';
 import { Board } from '../ui/board/Board';
@@ -78,8 +79,7 @@ export default function SessionScreen() {
   const [bookmarked, setBookmarked] = useState(false);
   const [count, setCount] = useState({ done: 0, total: 0 });
   const seen = useRef<string[]>([]);
-  const startedAt = useRef(0);
-  const recorded = useRef(false);
+  const attempt = useRef<AttemptRecorder | null>(null);
   const touched = useRef(false);
   /** Time spent in analysis during this puzzle; it is not solving time. */
   const pausedMs = useRef(0);
@@ -105,7 +105,7 @@ export default function SessionScreen() {
     const gen = ++loadGen.current;
     setLoading(true);
     setResult(null);
-    recorded.current = false;
+    attempt.current = null;
     touched.current = false;
     pausedMs.current = 0;
     try {
@@ -123,10 +123,16 @@ export default function SessionScreen() {
         setPuzzle(null);
       } else {
         seen.current.push(next.id);
-        startedAt.current = Date.now();
         const marked = await trainer.progress.isBookmarked(next.id);
         if (gen !== loadGen.current) return;
         setBookmarked(marked);
+        attempt.current = new AttemptRecorder(
+          trainer,
+          next,
+          config.mode,
+          Date.now(),
+          config.mode === 'workout' ? config.day : undefined,
+        );
         setPuzzle(next);
       }
     } finally {
@@ -142,27 +148,23 @@ export default function SessionScreen() {
 
   const record = useCallback(
     async (s: SessionState) => {
-      if (!puzzle || recorded.current) return;
-      recorded.current = true;
-      const r = await trainer.recordAttempt(
-        puzzle,
-        config.mode,
-        s,
-        startedAt.current,
-        config.mode === 'workout' ? config.day : undefined,
-        pausedMs.current,
-      );
+      const r = await attempt.current?.finish(s, pausedMs.current);
+      if (!r) return;
       setResult(r);
       if (config.mode === 'workout') setCount((x) => ({ ...x, done: Math.min(x.total, x.done + 1) }));
       bumpData();
     },
-    [puzzle, trainer, config, bumpData],
+    [config, bumpData],
   );
 
   const ctl = usePuzzleController(puzzle, {
     sound: settings.sound,
     haptics: settings.haptics,
     animations: settings.animations,
+    // Stored at once: the app may be closed before the puzzle ends.
+    onFirstMistake: (s) => {
+      void attempt.current?.miss(s, pausedMs.current).then(bumpData);
+    },
     onFinish: (s) => {
       void record(s).then(() => {
         if (settings.autoNext && s.phase === 'solved' && !s.failed && s.hintsUsed === 0) {
@@ -207,9 +209,8 @@ export default function SessionScreen() {
       // Skipping after interacting counts as a failure; an untouched skip is free.
       if (ctl.state && !ctl.finished && (touched.current || ctl.state.hintsUsed > 0)) {
         await record({ ...ctl.state, failed: true });
-      } else if (puzzle && config.mode === 'workout' && !recorded.current) {
+      } else if (puzzle && config.mode === 'workout' && !ctl.finished) {
         // An untouched skip is free, but it still uses up the workout slot.
-        recorded.current = true;
         await trainer.skipWorkoutPuzzle(config.day, puzzle.id);
         bumpData();
       }

@@ -17,7 +17,7 @@ In Lichess data the first move belongs to the opponent. TacticLab shows the posi
 ## Solving a puzzle
 
 - **Moving:** tap a piece then a destination, or drag it. Legal destinations are shown as dots (rings for captures). Promotions open a picker (queen, rook, bishop, knight). Castling and en passant work as in any chess app.
-- **Feedback:** a correct move is confirmed immediately and the opponent replies automatically after a short pause. A wrong move is shown briefly in red, taken back, and the puzzle is marked as failed; the player may keep trying to find the solution, but it counts as a miss.
+- **Feedback:** a correct move is confirmed immediately and the opponent replies automatically after a short pause. A wrong move is shown briefly in red, taken back, and the puzzle is marked as failed; the player may keep trying to find the solution, but it counts as a miss. The miss is saved at once, so closing the puzzle or the app does not undo it.
 - **Alternative mates:** any move that delivers checkmate is accepted, even if it differs from the Lichess solution. Other alternative moves are not accepted (see "How moves are judged" below).
 - **Hint:** first press highlights the piece to move, second press shows an arrow for the full move. A solve with a hint counts as "solved with help": half credit for the rating, and it does not count as a clean solve.
 - **Reveal:** plays out the rest of the solution move by move. The puzzle counts as failed.
