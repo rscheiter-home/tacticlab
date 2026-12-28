@@ -74,7 +74,7 @@ export function EnginePanel({
         <EngineError message={error} onRetry={onRetry} />
       ) : analysis?.status.terminal ? (
         <T muted style={{ paddingVertical: space.md }}>
-          The game is over in this position, so there is nothing to search.
+          The game is over in this position, so there is nothing to analyze.
         </T>
       ) : !analysis || analysis.lines.length === 0 ? (
         <T muted style={{ paddingVertical: space.md }}>
@@ -116,13 +116,14 @@ export function EnginePanel({
         <Divider />
         <SwitchRow
           title="Engine answers my moves"
-          subtitle="Plays the best reply after each move you make"
+          subtitle="The engine plays the best reply after each of your moves"
           value={autoReply}
           onChange={onAutoReply}
         />
       </View>
       <T variant="caption" muted style={{ marginTop: space.sm, fontSize: 11 }}>
-        {engineLabel}
+        Best move first. Tap a line to play its first move on the board. Depth is how many single moves ahead the engine
+        has searched. {engineLabel}
       </T>
     </View>
   );
@@ -239,7 +240,7 @@ export function ComparePanel({
   const candidates: { side: Side; label: string; c: Candidate }[] = [];
   if (f.attempt) candidates.push({ side: 'attempt', label: 'Your move', c: f.attempt });
   candidates.push({ side: 'solution', label: 'Solution', c: f.solution });
-  if (f.best) candidates.push({ side: 'best', label: 'Engine pick', c: f.best });
+  if (f.best) candidates.push({ side: 'best', label: "Engine's choice", c: f.best });
   const shown = candidates.find((x) => x.side === side) ?? candidates[0]!;
   const tone = f.verdict === 'comparable' ? c.success : f.verdict === 'slower' ? c.warning : c.danger;
   const them = colorName(opposite(f.player));
@@ -300,7 +301,7 @@ export function ComparePanel({
 
       <View style={[styles.box, { backgroundColor: c.surfaceAlt }]}>
         <T variant="caption" muted>
-          Line after {shown.c.move.san}
+          Best play after {shown.c.move.san}
         </T>
         <T variant="caption" style={{ fontSize: 14, marginTop: 2 }} numberOfLines={3}>
           {numberedLine(
@@ -314,7 +315,7 @@ export function ComparePanel({
         </T>
         {shown.c.reply && (
           <Button
-            title="Play best response"
+            title="Show this reply on the board"
             compact
             onPress={() => onPlayReply(shown.c)}
             style={{ marginTop: space.sm }}
@@ -329,9 +330,9 @@ export function ComparePanel({
           {running
             ? `Comparing at depth ${f.depth}…`
             : f.preliminary
-              ? `Preliminary, depth ${f.depth}`
+              ? `First estimate, depth ${f.depth}`
               : `Depth ${f.depth}`}
-          {f.attempt ? '. Both moves get the same search.' : '.'} Scores are engine estimates.
+          {f.attempt ? '. All moves were searched equally deep.' : '.'} Scores are engine estimates.
         </T>
         <Button title="Deeper" variant="secondary" compact onPress={onDeeper} disabled={!canDeepen || running} />
       </View>

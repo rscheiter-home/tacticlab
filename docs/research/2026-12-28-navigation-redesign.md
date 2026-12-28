@@ -1,8 +1,8 @@
 # Navigation redesign
 
-**Update, same day:** both bugs described below are fixed in `f7910a1`. A miss is now stored at the wrong move, which also covers the app being ended from outside, so tweak 1 and the "leave" fix in the review are superseded by [D35](../DECISIONS.md). "Set my level" uses a sheet. The rest of slice 1 is still open.
+**Update, same day:** both bugs described below are fixed in `f7910a1`. A miss is now stored at the wrong move, which also covers the app being ended from outside, so tweak 1 and the "leave" fix in the review are superseded by [D35](../DECISIONS.md). "Set my level" uses a sheet.
 
-**Status: Proposal, not decided.** Nothing here has been built. Line numbers refer to commit `71f06c9`.
+**Status: Decided, see [D36](../DECISIONS.md).** Slices 1 to 3 are built. Slice 4 (first launch), slice 5 (wide tablets) and tweaks 3 and 4 are open. Line numbers refer to commit `71f06c9`.
 
 ## Question
 

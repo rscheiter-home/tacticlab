@@ -180,7 +180,7 @@ export default function RushScreen() {
         >
           <Text style={{ fontSize: 56, textAlign: 'center' }}>{phase === 'done' ? (newBest ? '🏆' : '⏱') : '⏱'}</Text>
           <T variant="display" center>
-            {phase === 'done' ? `${rush.score} solved` : 'Puzzle Rush'}
+            {phase === 'done' ? `${rush.score} ${rush.score === 1 ? 'puzzle' : 'puzzles'} solved` : 'Puzzle Rush'}
           </T>
           <T muted center>
             {phase === 'done'
@@ -189,7 +189,7 @@ export default function RushScreen() {
                 : best !== null
                   ? `Personal best: ${best}`
                   : ''
-              : `Solve as many puzzles as you can in ${RUSH_DURATION_MS / 60000} minutes. They get harder as you go. ${RUSH_MAX_STRIKES} mistakes and you are out.`}
+              : `Solve as many puzzles as you can in ${RUSH_DURATION_MS / 60000} minutes. They get harder as you go. ${RUSH_MAX_STRIKES} wrong moves end the round.`}
           </T>
           {phase === 'intro' && best !== null && (
             <Card style={{ alignItems: 'center' }}>
@@ -202,7 +202,7 @@ export default function RushScreen() {
           <Button title={phase === 'done' ? 'Play again' : 'Start'} onPress={start} testID="rush-start" />
           {phase === 'done' && <Button title="Done" variant="secondary" onPress={() => router.back()} />}
           <T variant="caption" muted center>
-            Rush results do not change your puzzle rating.
+            Puzzle Rush does not change your puzzle rating. Missed puzzles come back in Review.
           </T>
         </View>
       </View>
@@ -227,7 +227,7 @@ export default function RushScreen() {
         <View
           style={{ flexDirection: 'row', gap: 4 }}
           accessible
-          accessibilityLabel={`${rush.strikes} of ${RUSH_MAX_STRIKES} strikes`}
+          accessibilityLabel={`${rush.strikes} of ${RUSH_MAX_STRIKES} wrong moves`}
           testID="rush-strikes"
         >
           {Array.from({ length: RUSH_MAX_STRIKES }, (_, i) => (
@@ -241,7 +241,10 @@ export default function RushScreen() {
             {rush.score}
           </T>
           <T variant="caption" muted>
-            {color === 'w' ? 'White' : 'Black'} to move · {puzzle?.rating ?? ''}
+            solved
+          </T>
+          <T variant="caption" muted>
+            {color === 'w' ? 'White' : 'Black'} to move{puzzle ? ` · puzzle rated ${puzzle.rating}` : ''}
           </T>
         </View>
         <Board

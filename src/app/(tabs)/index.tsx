@@ -63,10 +63,14 @@ export default function TrainScreen() {
   return (
     <Screen>
       <TabHeader title={APP_NAME}>
-        <View style={[styles.chip, { backgroundColor: c.surface, borderColor: c.border }]}>
+        <View
+          accessible
+          accessibilityLabel={`Training streak: ${streaks.current} ${streaks.current === 1 ? 'day' : 'days'} in a row`}
+          style={[styles.chip, { backgroundColor: c.surface, borderColor: c.border }]}
+        >
           <Text style={{ fontSize: 14 }}>🔥</Text>
           <T variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
-            {streaks.current}
+            {streaks.current} {streaks.current === 1 ? 'day' : 'days'}
           </T>
         </View>
       </TabHeader>
@@ -91,7 +95,7 @@ export default function TrainScreen() {
           Start training
         </T>
         <T color={c.accentText} style={{ opacity: 0.85, marginTop: space.xs }}>
-          Puzzles matched to your level, getting harder as you improve.
+          Puzzles near your puzzle rating. They get harder as your rating rises.
         </T>
         <View style={[styles.heroCta, { backgroundColor: c.accentText }]}>
           <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15 }}>Start ▶</Text>
@@ -108,7 +112,7 @@ export default function TrainScreen() {
                 ? 'Done for today. Nice work!'
                 : workoutStarted
                   ? `${workout!.completedIds.length} of ${workout!.puzzleIds.length} puzzles done`
-                  : 'Reviews, weak themes and fresh puzzles.'}
+                  : 'Puzzles you missed, your weaker themes and new puzzles.'}
             </T>
           </View>
         </View>
@@ -160,7 +164,7 @@ export default function TrainScreen() {
           <View style={{ flex: 1 }}>
             <T variant="heading">Review mistakes</T>
             <T variant="caption" muted style={{ marginTop: 2 }}>
-              {due} puzzle{due === 1 ? '' : 's'} due for review
+              {due} puzzle{due === 1 ? '' : 's'} you missed, ready to try again
             </T>
           </View>
           <View style={[styles.badge, { backgroundColor: c.dangerSoft }]}>
@@ -175,27 +179,32 @@ export default function TrainScreen() {
       <Card style={{ paddingVertical: space.xs }}>
         <Row
           title="Themes"
-          subtitle="Practise forks, pins, mates and more"
+          subtitle="Practice one idea: forks, pins, checkmates and more"
           onPress={() => router.push('/themes')}
           testID="mode-themes"
         />
         <Divider />
         <Row
           title="Custom session"
-          subtitle="Choose difficulty, themes and length"
+          subtitle="Choose the difficulty, number of puzzles and themes"
           onPress={() => router.push('/custom')}
           testID="mode-custom"
         />
         <Divider />
         <Row
           title="Puzzle Rush"
-          subtitle={rushBest !== null ? `3 minutes, 3 lives · Best: ${rushBest}` : '3 minutes, 3 lives'}
+          subtitle={
+            rushBest !== null
+              ? `As many as you can in 3 minutes · Best: ${rushBest}`
+              : 'Solve as many as you can in 3 minutes'
+          }
           onPress={() => router.push('/rush')}
           testID="mode-rush"
         />
       </Card>
       <T variant="caption" muted center style={{ marginTop: space.xl }}>
-        Puzzle rating is a TacticLab training estimate, not a Lichess or FIDE rating.
+        {player.games < 20 ? 'Provisional: your puzzle rating moves faster during your first 20 rated puzzles. ' : ''}
+        The puzzle rating is a TacticLab estimate, not a Lichess or FIDE rating.
       </T>
     </Screen>
   );

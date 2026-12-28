@@ -2,7 +2,7 @@
 
 What players come to TacticLab to do, and what each screen should make easy. Use it to judge a change: which journey does it help, and which one does it make longer?
 
-Written 2026-12-28 from the code and the docs, for version 1.2.0. The proposal that builds on it is [research/2026-12-28-navigation-redesign.md](research/2026-12-28-navigation-redesign.md).
+Written 2026-12-28 from the code and the docs, for version 1.2.0. **Today** and the tap counts describe that version; 1.3.0 has four tabs ([D36](DECISIONS.md)). The proposal that builds on it is [research/2026-12-28-navigation-redesign.md](research/2026-12-28-navigation-redesign.md).
 
 ## Who the app is for
 

@@ -25,7 +25,7 @@ export default function Onboarding() {
       <View style={{ marginTop: space.xxl }}>
         <T variant="display">Welcome to {APP_NAME}</T>
         <T muted style={{ marginTop: space.sm }}>
-          Sharpen your tactics with 50,000 hand-picked puzzles. Works offline, no account, no ads.
+          Train your chess tactics with 50,000 puzzles from Lichess. Works offline, without an account or ads.
         </T>
       </View>
       <T variant="heading" style={{ marginTop: space.xxl, marginBottom: space.md }}>
@@ -61,7 +61,7 @@ export default function Onboarding() {
         })}
       </View>
       <T variant="caption" muted style={{ marginTop: space.md }}>
-        This only sets your starting point. Your puzzle rating adjusts quickly as you solve.
+        The number is the puzzle rating you start with. It adjusts quickly as you solve.
       </T>
       <Button
         title="Start training"

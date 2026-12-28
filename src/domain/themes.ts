@@ -35,14 +35,14 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
     label: 'Skewers',
     group: 'motif',
     tags: ['skewer'],
-    description: 'Attack a valuable piece so the one behind it falls.',
+    description: 'Attack a valuable piece. When it moves away, win the piece behind it.',
   },
   {
     key: 'discoveredAttack',
     label: 'Discovered attacks',
     group: 'motif',
     tags: ['discoveredAttack'],
-    description: 'Move one piece to unleash an attack from another.',
+    description: 'Move one piece to open an attack by the piece behind it.',
   },
   {
     key: 'doubleCheck',
@@ -63,7 +63,7 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
     label: 'Defensive moves',
     group: 'motif',
     tags: ['defensiveMove'],
-    description: 'Find the only move that holds the position.',
+    description: 'Find the precise move that avoids losing material or your advantage.',
   },
   {
     key: 'deflection',
@@ -98,7 +98,7 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
     label: 'Intermezzo',
     group: 'motif',
     tags: ['intermezzo'],
-    description: 'Insert an in-between move before the expected one.',
+    description: 'Play a surprising threat before the expected move.',
   },
   {
     key: 'quietMove',
@@ -161,7 +161,7 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
     label: 'Kingside attack',
     group: 'motif',
     tags: ['kingsideAttack'],
-    description: 'Break through on the castled king.',
+    description: 'Attack a king that castled on the kingside.',
   },
   {
     key: 'exposedKing',
@@ -221,7 +221,7 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
     label: 'Opening tactics',
     group: 'phase',
     tags: ['opening'],
-    description: 'Tactics from the first moves of the game.',
+    description: 'Tactics from the opening phase of the game.',
   },
   {
     key: 'middlegame',
@@ -258,23 +258,23 @@ export const THEME_CATEGORIES: ThemeCategory[] = [
     label: 'Win decisively',
     group: 'goal',
     tags: ['crushing'],
-    description: 'Find a move that wins decisive material.',
+    description: 'Find the move that gives you a winning position.',
   },
   {
     key: 'equality',
     label: 'Save the game',
     group: 'goal',
     tags: ['equality'],
-    description: 'Escape from a losing position.',
+    description: 'Get from a losing position to a draw or an equal one.',
   },
 
   // Length
   {
     key: 'oneMove',
-    label: 'One-movers',
+    label: 'One move',
     group: 'length',
     tags: ['oneMove'],
-    description: 'Quick single-move puzzles.',
+    description: 'Find a single move.',
   },
   {
     key: 'long',

@@ -74,7 +74,7 @@ export function GameplayStats() {
           <T variant="caption" muted style={{ flexShrink: 1, textAlign: 'right' }}>
             Highest {peak}
             {data.player.provisional
-              ? `\nProvisional: ${data.player.ratedGames} of ${PROVISIONAL_RATED_GAMES} games`
+              ? `\nProvisional: ${data.player.ratedGames} of the first ${PROVISIONAL_RATED_GAMES} rated games`
               : ''}
           </T>
         </View>
@@ -84,7 +84,7 @@ export function GameplayStats() {
           </View>
         )}
         <T variant="caption" muted style={{ marginTop: space.sm }}>
-          Estimate from rated games against this computer. Separate from your puzzle rating.
+          An estimate from your rated games against the computer. Separate from your puzzle rating.
         </T>
       </Card>
 
@@ -94,7 +94,7 @@ export function GameplayStats() {
             { value: 7, label: '7 days' },
             { value: 30, label: '30 days' },
             { value: 90, label: '90 days' },
-            { value: 0, label: 'All' },
+            { value: 0, label: 'All time' },
           ]}
           value={days}
           onChange={setDays}
@@ -102,12 +102,12 @@ export function GameplayStats() {
         />
       </View>
 
-      <SectionTitle>All games</SectionTitle>
+      <SectionTitle>Results</SectionTitle>
       <Card>
         <View style={{ flexDirection: 'row' }}>
           <Stat label="Games" value={String(s.all.games)} />
           <Stat label="Win rate" value={pct(s.all.win, s.all.games)} />
-          <Stat label="Win streak" value={String(s.currentStreak)} hint={`Longest ${s.longestStreak}`} />
+          <Stat label="Wins in a row" value={String(s.currentStreak)} hint={`Longest ${s.longestStreak}`} />
         </View>
         <Wdl r={s.all} />
       </Card>

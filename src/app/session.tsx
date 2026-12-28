@@ -32,7 +32,7 @@ function sessionTitle(c: SessionConfig): string {
     case 'review':
       return 'Review mistakes';
     case 'bookmarks':
-      return 'Bookmarks';
+      return 'Saved puzzles';
     case 'workout':
       return 'Daily workout';
     case 'single':
@@ -44,15 +44,16 @@ const EMPTY_MESSAGES: Partial<Record<ModeKey, { glyph: string; title: string; me
   review: {
     glyph: '🎉',
     title: 'All caught up',
-    message: 'No reviews are due. Failed puzzles come back here on a spaced schedule.',
+    message: 'Nothing to review right now. Puzzles you miss come back here, the first time after a day.',
   },
   bookmarks: {
     glyph: '🔖',
-    title: 'No more bookmarks',
-    message: 'Bookmark puzzles while training to practise them here.',
+    title: 'All saved puzzles done',
+    message: 'Tap the star below a puzzle to save more.',
   },
   workout: { glyph: '✅', title: 'Workout complete', message: 'Great work. Come back tomorrow for a new workout.' },
   custom: { glyph: '🏁', title: 'Session complete', message: 'You finished this custom session.' },
+  single: { glyph: '✓', title: 'Puzzle finished', message: 'That was the only puzzle in this session.' },
 };
 
 export default function SessionScreen() {
@@ -75,6 +76,8 @@ export default function SessionScreen() {
   const [puzzle, setPuzzle] = useState<PuzzleRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [exhausted, setExhausted] = useState(false);
+  /** The same puzzle again after it was finished: nothing is recorded. */
+  const [retrying, setRetrying] = useState(false);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [bookmarked, setBookmarked] = useState(false);
   const [count, setCount] = useState({ done: 0, total: 0 });
@@ -105,6 +108,7 @@ export default function SessionScreen() {
     const gen = ++loadGen.current;
     setLoading(true);
     setResult(null);
+    setRetrying(false);
     attempt.current = null;
     touched.current = false;
     pausedMs.current = 0;
@@ -251,7 +255,7 @@ export default function SessionScreen() {
       </View>
       <View style={{ minWidth: 22, alignItems: 'flex-end' }}>
         <T variant="caption" muted style={{ fontVariant: ['tabular-nums'] }}>
-          {Math.round(player.rating)}
+          Rating {Math.round(player.rating)}
         </T>
       </View>
     </View>
@@ -261,7 +265,7 @@ export default function SessionScreen() {
     const e = EMPTY_MESSAGES[config.mode] ?? {
       glyph: '🔍',
       title: 'No puzzles found',
-      message: 'No puzzles match these settings. Try a wider rating range or other themes.',
+      message: 'No puzzles match these settings. Try another theme or difficulty.',
     };
     return (
       <View style={{ flex: 1, backgroundColor: c.bg }}>
@@ -291,17 +295,29 @@ export default function SessionScreen() {
   const status = (() => {
     switch (ctl.feedback.kind) {
       case 'wrong':
-        return { title: "That's not it", sub: 'Try again, or ask for a hint.', tone: c.danger };
+        return {
+          title: "That's not it",
+          sub: retrying ? 'Try again, or ask for a hint.' : 'This counts as a miss. Keep trying, or ask for a hint.',
+          tone: c.danger,
+        };
       case 'correct':
-        return { title: 'Good move', sub: 'Keep going.', tone: c.success };
+        return { title: 'Correct', sub: 'Now find the next move.', tone: c.success };
       case 'solved':
         return s?.failed
-          ? { title: 'Solved, with a mistake', sub: 'Scheduled for review.', tone: c.warning }
+          ? {
+              title: 'Solved, with a mistake',
+              sub: retrying ? 'Practice only. Your first try counts.' : 'Comes back in Review.',
+              tone: c.warning,
+            }
           : s?.hintsUsed
-            ? { title: 'Solved with a hint', sub: 'Nice. Try it clean next time.', tone: c.success }
-            : { title: 'Solved!', sub: 'Excellent.', tone: c.success };
+            ? { title: 'Solved with a hint', sub: 'Next time, try it without one.', tone: c.success }
+            : { title: 'Solved!', sub: 'No mistakes, no hints.', tone: c.success };
       case 'revealed':
-        return { title: 'Solution', sub: 'Scheduled for review.', tone: c.textMuted };
+        return {
+          title: 'Solution shown',
+          sub: retrying ? 'Practice only. Your first try counts.' : 'Counts as a miss. Comes back in Review.',
+          tone: c.textMuted,
+        };
       default:
         return { title: `Your turn`, sub: `Find the best move for ${side}.`, tone: c.text };
     }
@@ -310,9 +326,10 @@ export default function SessionScreen() {
   const delta = result && result.rated ? Math.round(result.ratingAfter - result.ratingBefore) : null;
   const themeLabels = puzzle
     ? categoriesForTags(puzzle.themes)
+        .filter((k) => k !== 'mate')
         .map((k) => categoryByKey(k)?.label)
         .filter(Boolean)
-        .slice(0, 4)
+        .slice(0, 3)
         .join(' · ')
     : '';
   const hint = ctl.hintSquares;
@@ -378,8 +395,13 @@ export default function SessionScreen() {
                 {status.title}
               </T>
               <T variant="caption" muted style={{ marginTop: 2 }}>
-                {finished && themeLabels ? themeLabels : status.sub}
+                {status.sub}
               </T>
+              {finished && themeLabels ? (
+                <T variant="caption" muted style={{ marginTop: 2 }}>
+                  Themes: {themeLabels}
+                </T>
+              ) : null}
             </View>
             {delta !== null && (
               <View style={[styles.delta, { backgroundColor: delta >= 0 ? c.successSoft : c.dangerSoft }]}>
@@ -388,7 +410,7 @@ export default function SessionScreen() {
                   color={delta >= 0 ? c.success : c.danger}
                   style={{ fontVariant: ['tabular-nums'] }}
                 >
-                  {delta >= 0 ? `+${delta}` : `${delta}`}
+                  {`Rating ${delta >= 0 ? '+' : ''}${delta}`}
                 </T>
               </View>
             )}
@@ -448,6 +470,7 @@ export default function SessionScreen() {
               glyph="↺"
               onPress={() => {
                 setResult(null);
+                setRetrying(true);
                 ctl.restart();
               }}
               testID="retry"

@@ -252,3 +252,9 @@ Checked by eye on the iPad Pro 13-inch simulator only. Not tested: a real iPad, 
 - iPad Pro 13-inch simulator (iOS 26.5), release JavaScript in the existing native build. Workout, wrong move, app ended one second later: miss, rating change (1200 to 1178), review and workout slot were stored, and the workout went on with the next puzzle. Wrong moves followed by solving: one attempt, one rating change, both wrong moves kept.
 - "Set my level": all five levels and Cancel are shown, Cancel changes nothing, a choice changes the rating and keeps the history.
 - Not tested: a physical device, and Android. The level picker was the Android bug, so check it there before the next release.
+
+## Four tabs and wording, 1.3.0 (2026-12-28)
+
+- Types, ESLint and Prettier clean; 177 unit and 65 integration tests passed. There are no automated screen tests.
+- iPhone 17 Pro Max simulator (iOS 26.5): the four tabs, the Settings button, Themes with the back swipe, a weak theme from Progress opening a session, reset from Settings leading to the welcome screen and back to Train. Finished puzzle, Retry (nothing recorded), Review, Progress and game setup were read with the new texts.
+- Not tested: Android, iPad, import from the moved Settings, small phones, VoiceOver, and the new texts in analysis, game review and Puzzle Rush on a screen.

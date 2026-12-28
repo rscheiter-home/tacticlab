@@ -175,3 +175,20 @@ An imported game has one side, the one it is reviewed from. A separate "review s
 D6 promised that a failed first try counts, but the attempt was written only at the end of the puzzle. Closing the puzzle, or iOS ending the app in the background, erased the miss, and a workout then served the same puzzle for full credit. Now the first wrong move settles outcome, rating, review schedule and workout slot in one transaction (`AttemptRecorder`), and the end of the puzzle only adds solving time, hints and further wrong moves to that row.
 
 Cost: the rating in the header changes at the wrong move instead of at the end. Turned down: storing the miss when the puzzle is closed, which would still lose it when the app is ended from outside. A hint without a wrong move is still forgotten when the puzzle is closed.
+
+## D36. Four tabs, with Themes and Settings on the stack
+
+The tabs are Train, Play, Review and Progress. Themes opens from Train, Settings from a button at the top of every tab, both as pushed screens. Each function has one home, and extra links are only next steps, such as practicing a weak theme from Progress. Replaces the part of D23 about top-level entries; gameplay statistics stay in Progress.
+
+Why: six tabs crowd a phone, and two of them were a duplicate and a rarely used screen. Cost: new store pictures, `/explore` ends, and themes and saved puzzles take longer from some places. Turned down: six tabs with fewer links, five tabs with Themes, three tabs. See [the research](research/2026-12-28-navigation-redesign.md).
+
+After a reset the player is refreshed first and the stack closed second, because the tabs lead to the welcome screen only when they are in front.
+
+## D37. Words in the app
+
+- American spelling: practice, color, analyze.
+- **Solved cleanly** is without a wrong move or a hint. "Solved" alone may include hints. A **miss** is a wrong move or a shown solution.
+- **Saved puzzles**, matching the Save button. "Bookmark" is only used in code.
+- A rating is always called puzzle rating or gameplay rating, or stands next to the word. No "Elo".
+- A search that may still change is a **first estimate**, not "preliminary". "Depth" and PGN are explained where they appear.
+- Texts say only what the code does. The puzzles were selected by a script, so they are not "hand-picked".

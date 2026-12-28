@@ -189,14 +189,15 @@ export default function PlayScreen() {
       <Card style={{ marginTop: space.lg, paddingVertical: space.xs }}>
         <Row
           title="Import a game"
-          subtitle="Review any game from PGN text or a file"
+          subtitle="Analyze a game you played elsewhere, from PGN text or a file"
           onPress={() => router.push('/import-game')}
           testID="open-import"
         />
       </Card>
       <T variant="caption" muted center style={{ marginTop: space.xl }}>
-        The gameplay rating is a local estimate, separate from your puzzle rating. It is not a Chess.com, Lichess or
-        FIDE rating.
+        {player?.provisional ? 'Provisional: your gameplay rating moves faster during your first 10 rated games. ' : ''}
+        The gameplay rating is an estimate from games on this device, separate from your puzzle rating, and not a
+        Chess.com, Lichess or FIDE rating.
       </T>
     </Screen>
   );

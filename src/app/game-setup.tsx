@@ -25,9 +25,9 @@ import { useStartGame } from '../ui/game/useStartGame';
 import { space } from '../ui/theme';
 
 const MODE_TEXT: Record<GameMode, string> = {
-  rated: 'Counts for your gameplay rating. No hints, evaluation or takebacks.',
-  friendly: 'Does not change your rating. Take back as often as you like.',
-  assisted: 'Does not change your rating. Evaluation bar, hints, arrows and takebacks.',
+  rated: 'Counts for your gameplay rating. No hints, no engine scores, no taking back moves.',
+  friendly: 'Does not change your rating. You can take back moves and show the evaluation bar.',
+  assisted: 'Does not change your rating. Like friendly, plus hints and arrows for the best move.',
 };
 
 const LEVELS = ['New to chess', 'Casual player', 'Club player', 'Strong club player', 'Expert'];
@@ -156,11 +156,9 @@ function Setup({ prefs: initial, player }: { prefs: GamePrefs; player: GamePlaye
           />
         </View>
         <T variant="caption" muted style={{ marginTop: space.md }}>
-          Your gameplay rating: {rating}
-          {player.provisional ? ' (provisional)' : ''}.{' '}
-          {strength < ENGINE_MIN_ELO
-            ? 'Below 1320 the app approximates a weaker player.'
-            : 'Strength is an approximate engine setting.'}
+          The approximate rating of the computer{strength < ENGINE_MIN_ELO ? ', less exact below 1320' : ''}. Your
+          gameplay rating is {rating}
+          {player.provisional ? ' (provisional)' : ''}.
         </T>
         {strength !== recommended && (
           <Button
@@ -173,22 +171,27 @@ function Setup({ prefs: initial, player }: { prefs: GamePrefs; player: GamePlaye
         )}
       </Card>
       {prefs.mode === 'rated' && (
-        <View style={{ flexDirection: 'row', marginTop: space.md }} testID="rating-preview">
-          {(['win', 'draw', 'loss'] as const).map((o) => (
-            <View key={o} style={{ flex: 1, alignItems: 'center' }}>
-              <T
-                variant="bodyStrong"
-                color={preview[o] > 0 ? c.success : preview[o] < 0 ? c.danger : c.textMuted}
-                style={{ fontVariant: ['tabular-nums'] }}
-              >
-                {signed(preview[o])}
-              </T>
-              <T variant="caption" muted>
-                {o === 'win' ? 'Win' : o === 'draw' ? 'Draw' : 'Loss'}
-              </T>
-            </View>
-          ))}
-        </View>
+        <>
+          <T variant="caption" muted center style={{ marginTop: space.md }}>
+            How this game would change your gameplay rating
+          </T>
+          <View style={{ flexDirection: 'row', marginTop: space.sm }} testID="rating-preview">
+            {(['win', 'draw', 'loss'] as const).map((o) => (
+              <View key={o} style={{ flex: 1, alignItems: 'center' }}>
+                <T
+                  variant="bodyStrong"
+                  color={preview[o] > 0 ? c.success : preview[o] < 0 ? c.danger : c.textMuted}
+                  style={{ fontVariant: ['tabular-nums'] }}
+                >
+                  {signed(preview[o])}
+                </T>
+                <T variant="caption" muted>
+                  {o === 'win' ? 'Win' : o === 'draw' ? 'Draw' : 'Loss'}
+                </T>
+              </View>
+            ))}
+          </View>
+        </>
       )}
 
       <SectionTitle>Your color</SectionTitle>
@@ -213,10 +216,15 @@ function Setup({ prefs: initial, player }: { prefs: GamePrefs; player: GamePlaye
         }}
         testID="time"
       />
+      <T variant="caption" muted style={{ marginTop: space.sm }}>
+        {tc
+          ? `${tc.initialMs / 60000} minutes for each player${tc.incrementMs ? `, plus ${tc.incrementMs / 1000} seconds after every move` : ' for the whole game'}.`
+          : 'Neither player has a clock.'}
+      </T>
       {custom && (
         <Card style={{ marginTop: space.md, gap: space.md }}>
           <Counter
-            label="Minutes each"
+            label="Minutes per player"
             value={minutes}
             min={1}
             max={180}
@@ -236,9 +244,19 @@ function Setup({ prefs: initial, player }: { prefs: GamePrefs; player: GamePlaye
 
       {prefs.mode !== 'rated' && (
         <Card style={{ marginTop: space.lg, paddingVertical: space.xs }}>
-          <SwitchRow title="Evaluation bar" value={prefs.evalBar} onChange={(evalBar) => set({ evalBar })} />
+          <SwitchRow
+            title="Evaluation bar"
+            subtitle="Shows who is better, as the engine sees it"
+            value={prefs.evalBar}
+            onChange={(evalBar) => set({ evalBar })}
+          />
           {prefs.mode === 'assisted' && (
-            <SwitchRow title="Best-move arrows" value={prefs.arrows} onChange={(arrows) => set({ arrows })} />
+            <SwitchRow
+              title="Best-move arrows"
+              subtitle="Shows the engine's move when it is your turn"
+              value={prefs.arrows}
+              onChange={(arrows) => set({ arrows })}
+            />
           )}
         </Card>
       )}

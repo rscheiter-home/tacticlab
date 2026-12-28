@@ -24,7 +24,7 @@ export default function ImportGameScreen() {
     try {
       setPreview(games.previewPgn(pgn));
     } catch (e) {
-      setError(e instanceof PgnError ? e.message : 'This text could not be read as PGN.');
+      setError(e instanceof PgnError ? e.message : 'This text could not be read as a chess game.');
     }
   };
 
@@ -67,7 +67,8 @@ export default function ImportGameScreen() {
         </Pressable>
       </View>
       <T muted style={{ marginTop: space.xs }}>
-        Paste a game in PGN format, or choose a .pgn file. Imported games never change your rating.
+        Paste a game as PGN, the text format chess sites and apps export, or choose a .pgn file. Imported games never
+        change your rating.
       </T>
       <TextInput
         value={text}

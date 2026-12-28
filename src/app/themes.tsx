@@ -48,7 +48,7 @@ export default function ThemesScreen() {
     <Screen stacked>
       <BackHeader title="Themes" />
       <T muted style={{ marginTop: 2 }}>
-        Practise one theme, with puzzles near your level.
+        Practice one theme at a time, with puzzles near your puzzle rating.
       </T>
 
       {available &&
@@ -69,7 +69,7 @@ export default function ThemesScreen() {
                         title={cat.label}
                         subtitle={
                           st && st.attempts > 0
-                            ? `${st.solved}/${st.attempts} solved · ${available.get(cat.key)!.toLocaleString()} puzzles`
+                            ? `${st.solved} of ${st.attempts} solved cleanly · ${available.get(cat.key)!.toLocaleString()} puzzles`
                             : cat.description
                         }
                         onPress={() => start(cat)}

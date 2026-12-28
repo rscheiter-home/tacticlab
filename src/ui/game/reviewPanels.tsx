@@ -130,7 +130,7 @@ export function OverviewPanel({
             {view.color === view.reader
               ? 'Above the line you are better, below your opponent is.'
               : 'Above the line White is better, below Black is.'}{' '}
-            A blue edge marks a forced mate. Tap or drag to move.
+            A blue edge marks a forced mate. Tap or drag to jump to a position.
           </T>
         </View>
       ) : (
@@ -147,7 +147,7 @@ export function OverviewPanel({
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
             <T variant="caption" muted style={{ flex: 1 }}>
-              {complete ? 'Estimated accuracy' : 'So far, not final'}
+              {complete ? 'Estimated accuracy' : 'Not final yet'}
             </T>
             {(['w', 'b'] as const).map((s) => (
               <View key={s} style={{ width: 84, alignItems: 'flex-end' }}>
@@ -180,14 +180,14 @@ export function OverviewPanel({
       {moments.length > 0 && (
         <View>
           <T variant="overline" muted>
-            Critical moments
+            Moments that decided the game
           </T>
           {moments.map((m, i) => (
             <View key={m.ply}>
               {i > 0 && <Divider />}
               <Row
                 title={`${sanOf(m.ply)}${CLASS_GLYPH[m.class]}`}
-                subtitle={`${names[m.mover]} · ${CLASS_LABEL[m.class]}${m.preliminary ? ', being checked' : ''}`}
+                subtitle={`${names[m.mover]} · ${CLASS_LABEL[m.class]}${m.preliminary ? ', still being checked' : ''}`}
                 onPress={() => onMoment(m)}
                 testID={`moment-${i}`}
                 right={
@@ -203,8 +203,9 @@ export function OverviewPanel({
       {complete && moments.length === 0 && <T muted>No mistakes or blunders by either side.</T>}
       {hasAnalysis && (
         <T variant="caption" muted style={{ fontSize: 11 }}>
-          Accuracy and move labels are estimates from a short engine search on this device. Other sites use other
-          methods and will show different numbers.
+          Accuracy compares the moves of each side with the best moves of the engine: 100% means nothing was lost. It
+          and the move labels are estimates from a short engine search on this device. Other sites use other methods and
+          will show different numbers.
         </T>
       )}
     </View>
@@ -308,7 +309,7 @@ export function MovePanel({
   return (
     <View style={{ gap: space.sm }}>
       <T variant="caption" muted style={type.tabular} testID="mistake-change">
-        Position {formatScore(m.before, view.color)} → {formatScore(m.after, view.color)}. {afterText(m.after, view)}
+        Score {formatScore(m.before, view.color)} → {formatScore(m.after, view.color)}. {afterText(m.after, view)}
         {m.preliminary ? ' Still being checked.' : ''}
       </T>
       {sound && <T testID="already-worse">{`${CLASS_LABEL[m.class]}. ${sound}`}</T>}
@@ -645,7 +646,7 @@ export function RetryPanel({
           </T>
           <T variant="caption" muted style={{ marginTop: 2 }}>
             {retry.tried === playedUci ? 'This is the move from the game. ' : ''}
-            Position {formatScore(mine.score, view.color)}: {standing(mine.score, view.reader)}
+            Score {formatScore(mine.score, view.color)}: {standing(mine.score, view.reader)}
             {mine.reply ? `. ${colorName(opposite(side))}'s strongest answer is ${mine.reply.san}.` : '.'}
           </T>
           {mine.reply && (
@@ -716,14 +717,14 @@ export function VersusGame({
           </T>
           <T variant="bodyStrong" style={{ flex: 1 }}>
             {x.move.san}
-            {x.reply ? <T variant="caption" muted>{`  answer ${x.reply.san}`}</T> : null}
+            {x.reply ? <T variant="caption" muted>{`  reply ${x.reply.san}`}</T> : null}
           </T>
           <ScoreChip score={x.score} view={view} />
         </View>
       ))}
       <T variant="caption" muted style={{ marginTop: space.xs }}>
         Depth {f.depth}
-        {running || f.preliminary ? ', preliminary' : ''}
+        {running || f.preliminary ? ', first estimate' : ''}
       </T>
     </Card>
   );

@@ -61,10 +61,10 @@ export default function CustomScreen() {
       <SectionTitle>Difficulty</SectionTitle>
       <Segmented options={PRESETS.map((x) => ({ value: x.key, label: x.label }))} value={preset} onChange={setPreset} />
       <T variant="caption" muted style={{ marginTop: space.sm }}>
-        Puzzle ratings {min} to {max}
+        Puzzles rated {min} to {max}
       </T>
 
-      <SectionTitle>Length</SectionTitle>
+      <SectionTitle>Number of puzzles</SectionTitle>
       <Segmented
         options={[
           { value: 5, label: '5' },
@@ -104,7 +104,7 @@ export default function CustomScreen() {
       </View>
 
       <Card style={{ marginTop: space.xl, alignItems: 'center' }}>
-        <T muted>{matching === null ? ' ' : `${matching.toLocaleString()} puzzles match`}</T>
+        <T muted>{matching === null ? ' ' : `${matching.toLocaleString()} puzzles fit your choices`}</T>
       </Card>
       <Button
         title="Start session"

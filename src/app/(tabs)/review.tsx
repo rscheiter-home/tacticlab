@@ -19,7 +19,13 @@ interface HistoryItem {
   startedAt: number;
 }
 
-const OUTCOME: Record<Outcome, string> = { solved: 'Solved', solvedWithHelp: 'Solved with help', failed: 'Missed' };
+const ABOUT: Record<Tab, string> = {
+  mistakes: 'Puzzles you missed come back after a day, then after longer and longer breaks, until you know them.',
+  bookmarks: 'Puzzles you saved with the star.',
+  history: 'The puzzles you tried most recently, up to 50. Tap one to analyze it.',
+};
+
+const OUTCOME: Record<Outcome, string> = { solved: 'Solved', solvedWithHelp: 'Solved with a hint', failed: 'Missed' };
 
 function dueLabel(dueAt: number, now: number): string {
   const days = Math.ceil((dueAt - now) / 86_400_000);
@@ -104,24 +110,25 @@ export default function ReviewScreen() {
   return (
     <Screen>
       <TabHeader title="Review" />
-      <T muted style={{ marginTop: 2, marginBottom: space.lg }}>
-        Missed puzzles return on a spaced schedule until they stick.
-      </T>
+      <View style={{ height: space.md }} />
       <Segmented<Tab>
         options={[
           { value: 'mistakes', label: `Mistakes${counts.due ? ` (${counts.due})` : ''}` },
-          { value: 'bookmarks', label: `Bookmarks${bookmarks.length ? ` (${bookmarks.length})` : ''}` },
+          { value: 'bookmarks', label: `Saved${bookmarks.length ? ` (${bookmarks.length})` : ''}` },
           { value: 'history', label: 'History' },
         ]}
         value={tab}
         onChange={setTab}
         testID="review-tabs"
       />
+      <T variant="caption" muted style={{ marginTop: space.md }}>
+        {ABOUT[tab]}
+      </T>
 
       {tab === 'history' ? (
         history.length > 0 ? (
           <>
-            <SectionTitle>Tap a puzzle to analyze it</SectionTitle>
+            <View style={{ height: space.md }} />
             {list(
               history
                 .filter((h) => puzzles.has(h.puzzleId))
@@ -133,7 +140,7 @@ export default function ReviewScreen() {
             )}
           </>
         ) : (
-          <EmptyState glyph="🕘" title="No puzzles yet" message="Puzzles you attempt appear here, ready to analyze." />
+          <EmptyState glyph="🕘" title="No puzzles yet" message="Puzzles you try appear here, ready to analyze." />
         )
       ) : tab === 'mistakes' ? (
         <>
@@ -189,14 +196,14 @@ export default function ReviewScreen() {
             <EmptyState
               glyph="🎯"
               title="No mistakes to review"
-              message="When you miss a puzzle, it is scheduled here: tomorrow, then in a few days, then less often as you get it right."
+              message="When you miss a puzzle, it waits here for you to try again."
             />
           )}
         </>
       ) : bookmarks.length > 0 ? (
         <>
           <Button
-            title="Practise bookmarks"
+            title="Practice saved puzzles"
             onPress={() => router.push({ pathname: '/session', params: { mode: 'bookmarks' } })}
             style={{ marginTop: space.lg }}
           />
@@ -204,11 +211,7 @@ export default function ReviewScreen() {
           {list(bookmarks.map((id) => ({ id })))}
         </>
       ) : (
-        <EmptyState
-          glyph="☆"
-          title="No bookmarks yet"
-          message="Tap Save while solving to keep a puzzle for later practice."
-        />
+        <EmptyState glyph="☆" title="No saved puzzles yet" message="Tap the star below a puzzle to save it here." />
       )}
     </Screen>
   );

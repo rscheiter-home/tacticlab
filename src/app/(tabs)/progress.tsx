@@ -35,6 +35,8 @@ interface Data {
   rushRuns: number;
 }
 
+const dayCount = (n: number) => `${n} ${n === 1 ? 'day' : 'days'}`;
+
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
 function fmtDuration(ms: number | null): string {
@@ -129,8 +131,8 @@ function PuzzleProgress() {
       {t.attempts === 0 ? (
         <EmptyState
           glyph="📈"
-          title="Your stats will appear here"
-          message="Solve a few puzzles to see your rating trend, accuracy and strongest themes."
+          title="No puzzles solved yet"
+          message="Solve a few puzzles to see your rating over time, your accuracy, and your strong and weak themes."
         />
       ) : (
         <>
@@ -145,7 +147,7 @@ function PuzzleProgress() {
                 </T>
               </View>
               <T variant="caption" muted>
-                Peak {peak}
+                {history.length >= 300 ? 'Highest of last 300 puzzles' : 'Highest'} {peak}
                 {player.games < 20 ? ' · provisional' : ''}
               </T>
             </View>
@@ -155,25 +157,30 @@ function PuzzleProgress() {
               </View>
             )}
             <T variant="caption" muted style={{ marginTop: space.sm }}>
-              TacticLab estimate from rated puzzles. Not a Lichess or FIDE rating.
+              A TacticLab estimate. Only the first try at each puzzle counts, and Puzzle Rush does not. Not a Lichess or
+              FIDE rating.
             </T>
           </Card>
 
           <View style={{ flexDirection: 'row', gap: space.md, marginTop: space.md }}>
             <Card style={{ flex: 1 }}>
-              <Stat label="Current streak" value={`${data.streaks.current}d`} hint={`Best ${data.streaks.longest}d`} />
+              <Stat
+                label="Current streak"
+                value={dayCount(data.streaks.current)}
+                hint={`Longest: ${dayCount(data.streaks.longest)}`}
+              />
             </Card>
             <Card style={{ flex: 1 }}>
-              <Stat label="This week" value={String(data.weekAttempts)} hint="puzzles" />
+              <Stat label="Last 7 days" value={String(data.weekAttempts)} hint="puzzles" />
             </Card>
           </View>
 
           <SectionTitle>Activity · last 14 days</SectionTitle>
           <Card>
-            <BarChart bars={data.days} label="Puzzles attempted and solved per day, last 14 days" />
+            <BarChart bars={data.days} label="Puzzles tried and solved cleanly per day, last 14 days" />
             <View style={{ flexDirection: 'row', gap: space.lg, marginTop: space.sm }}>
-              <Legend color={c.chart} opacity={1} label="Solved" />
-              <Legend color={c.chart} opacity={0.3} label="Attempted" />
+              <Legend color={c.chart} opacity={1} label="Solved cleanly" />
+              <Legend color={c.chart} opacity={0.3} label="Not solved cleanly" />
             </View>
           </Card>
 
@@ -181,28 +188,32 @@ function PuzzleProgress() {
           <Card>
             <View style={{ flexDirection: 'row' }}>
               <Stat
-                label="First-try accuracy"
+                label="First tries"
+                hint="solved cleanly"
                 value={t.firstTryAttempts ? pct(t.firstTrySolved / t.firstTryAttempts) : '–'}
               />
-              <Stat label="Overall" value={pct(t.solved / t.attempts)} hint="clean solves" />
+              <Stat label="All tries" value={pct(t.solved / t.attempts)} hint="solved cleanly" />
             </View>
             <View style={{ flexDirection: 'row', marginTop: space.lg }}>
               <Stat
                 label="Puzzles solved"
                 value={t.completed.toLocaleString()}
-                hint={`of ${t.attempts.toLocaleString()} attempt${t.attempts === 1 ? '' : 's'}`}
+                hint={`of ${t.attempts.toLocaleString()} ${t.attempts === 1 ? 'try' : 'tries'}, with or without hints`}
               />
-              <Stat label="Avg. solve time" value={fmtDuration(t.avgSolveMs)} />
+              <Stat label="Average time" value={fmtDuration(t.avgSolveMs)} hint="per solved puzzle, without Rush" />
             </View>
             <View style={{ flexDirection: 'row', marginTop: space.lg }}>
-              <Stat label="Hints used" value={pct(t.hintAttempts / t.attempts)} hint="of attempts" />
-              <Stat label="Time trained" value={fmtDuration(t.totalMs)} />
+              <Stat label="Hints used" value={pct(t.hintAttempts / t.attempts)} hint="of all tries" />
+              <Stat label="Time on puzzles" value={fmtDuration(t.totalMs)} />
             </View>
+            <T variant="caption" muted style={{ marginTop: space.lg }}>
+              Solved cleanly means without a wrong move or a hint.
+            </T>
           </Card>
 
           {data.themes.length > 0 && (
             <>
-              <SectionTitle>Where to improve</SectionTitle>
+              <SectionTitle>Where to improve · tap to practice</SectionTitle>
               <Card style={{ paddingVertical: space.xs }}>
                 {toImprove.map((w, i) => (
                   <ThemeRow key={w.theme} w={w} first={i === 0} />
@@ -224,8 +235,8 @@ function PuzzleProgress() {
           <SectionTitle>Puzzle Rush</SectionTitle>
           <Card>
             <View style={{ flexDirection: 'row' }}>
-              <Stat label="Personal best" value={data.rushBest !== null ? String(data.rushBest) : '–'} />
-              <Stat label="Runs played" value={String(data.rushRuns)} />
+              <Stat label="Most solved in a round" value={data.rushBest !== null ? String(data.rushBest) : '–'} />
+              <Stat label="Rounds played" value={String(data.rushRuns)} />
             </View>
           </Card>
         </>
@@ -242,10 +253,10 @@ function ThemeRow({ w, first }: { w: WeakTheme; first: boolean }) {
       {!first && <Divider />}
       <Row
         title={categoryByKey(w.theme)?.label ?? w.theme}
-        subtitle={`${w.solved} of ${w.attempts} solved`}
+        subtitle={`${w.solved} of ${w.attempts} solved cleanly`}
         onPress={() => router.push({ pathname: '/session', params: { mode: 'theme', theme: w.theme } })}
         chevron
-        testID={`practise-${w.theme}`}
+        testID={`practice-${w.theme}`}
         right={
           <View style={{ width: 70 }}>
             <ProgressBar value={acc} color={acc < 0.5 ? c.danger : acc < 0.7 ? c.warning : c.success} />

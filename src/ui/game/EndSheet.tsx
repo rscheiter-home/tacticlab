@@ -82,11 +82,11 @@ export function EndSheet({
       )}
 
       <View style={{ flexDirection: 'row', marginTop: space.lg }}>
-        <Stat label="Opponent" value={String(g.strength)} />
+        <Stat label="Computer" value={String(g.strength)} hint="approximate rating" />
         <Stat
           label="Moves"
           value={String(moveCount(g.moves.length))}
-          hint={g.playerColor === 'w' ? 'You had White' : 'You had Black'}
+          hint={g.playerColor === 'w' ? 'You played White' : 'You played Black'}
         />
         <Stat label="Duration" value={formatDuration(g.activeMs)} />
       </View>
@@ -107,7 +107,7 @@ export function EndSheet({
           disabled={!view.saved}
           testID="rematch"
         />
-        <Button title="New game" variant="secondary" style={{ flex: 1 }} onPress={onNew} disabled={!view.saved} />
+        <Button title="Change setup" variant="secondary" style={{ flex: 1 }} onPress={onNew} disabled={!view.saved} />
       </View>
       <View style={{ marginTop: space.xs }}>
         <Row title="Look at the final position" onPress={onClose} />

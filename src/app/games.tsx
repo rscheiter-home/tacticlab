@@ -96,8 +96,8 @@ export default function GamesScreen() {
           items.length ? (
             <EmptyState
               glyph="♟"
-              title="No game matches"
-              message="Try a wider filter."
+              title="No games fit this filter"
+              message="Remove a filter to see more games."
               action={<Button title="Clear filter" variant="secondary" onPress={() => setFilter(NO_FILTER)} />}
             />
           ) : (

@@ -235,7 +235,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
     (live.error
       ? 'Engine unavailable'
       : a && a.lines.length > 0
-        ? `${a.complete ? '' : 'Thinking · '}depth ${a.depth}${a.depth < ANALYSIS.trustedDepth && a.lines[0]!.score.kind !== 'mate' ? ' · preliminary' : ''}`
+        ? `${a.complete ? '' : 'Thinking · '}depth ${a.depth}${a.depth < ANALYSIS.trustedDepth && a.lines[0]!.score.kind !== 'mate' ? ' · first estimate' : ''}`
         : 'Thinking…');
 
   return (
@@ -376,11 +376,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
               autoReply={autoReply}
               onAutoReply={setAutoReply}
               onRetry={retry}
-              engineLabel={
-                info
-                  ? `${info.version}, on this device. Started in ${(info.startupMs / 1000).toFixed(1)} s.`
-                  : 'Starting the engine…'
-              }
+              engineLabel={info ? `${info.version}, running on this device.` : 'Starting the engine…'}
             />
           )}
           {tab === 'moves' && (
@@ -406,7 +402,7 @@ function Analysis({ puzzle, tree: initialTree, attempts, solutionNodes }: Loaded
           },
         ]}
       >
-        <IconButton label="Reset" glyph="↺" onPress={() => navigate(toStart(tree))} disabled={tree.current === ROOT} />
+        <IconButton label="Start" glyph="↺" onPress={() => navigate(toStart(tree))} disabled={tree.current === ROOT} />
         <IconButton label="Back" glyph="◀" onPress={() => navigate(back(tree))} disabled={tree.current === ROOT} />
         <IconButton label="Forward" glyph="▶" onPress={() => navigate(forward(tree))} disabled={node.next === null} />
         <IconButton label="End" glyph="⇥" onPress={() => navigate(toEnd(tree))} disabled={node.next === null} />

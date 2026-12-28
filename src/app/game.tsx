@@ -193,7 +193,7 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
     ]);
   };
   const RATING_NOTE =
-    'You can continue playing and analyze the game afterward, but the result will not affect your gameplay Elo.';
+    'You can keep playing and analyze the game afterward, but the result will not change your gameplay rating.';
 
   const takeBack = () =>
     askUnrated(
@@ -480,7 +480,7 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
             <Divider />
             <SwitchRow
               title="Evaluation bar"
-              subtitle={game.rated ? 'Makes this game unrated' : undefined}
+              subtitle={game.rated ? 'Makes this game unrated' : 'Shows who is better, as the engine sees it'}
               value={showBar}
               onChange={(on) =>
                 game.rated
@@ -526,7 +526,7 @@ function Play({ game: initial, prefs: initialPrefs }: { game: Game; prefs: GameP
         <Divider />
         <Row
           title="Leave game"
-          subtitle={over ? undefined : 'The clock stops. You can resume at any time.'}
+          subtitle={over ? undefined : 'The game is saved and the clock stops. Resume it from Play.'}
           onPress={closeMenuThen(leave)}
         />
       </Sheet>

@@ -88,7 +88,10 @@ export default function SettingsScreen() {
               updateSettings(await trainer.settings());
               bumpData();
               if (!(await trainer.player()).onboarded) await backToTabs();
-              Alert.alert('Import complete', `Restored ${n.toLocaleString()} puzzle attempts.`);
+              Alert.alert(
+                'Import complete',
+                `Your progress was restored, with ${n.toLocaleString()} puzzle ${n === 1 ? 'try' : 'tries'}.`,
+              );
             } catch (e) {
               Alert.alert(
                 'Import failed',
@@ -106,7 +109,7 @@ export default function SettingsScreen() {
   const reset = () =>
     Alert.alert(
       'Reset all progress?',
-      'This permanently deletes your puzzle and gameplay ratings, history, games, reviews and bookmarks on this device. Settings are kept. Consider exporting first.',
+      'This permanently deletes your puzzle and gameplay ratings, history, games, reviews and saved puzzles on this device. Settings are kept. Consider exporting first.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -233,7 +236,7 @@ export default function SettingsScreen() {
         />
       </Card>
 
-      <SectionTitle>Evaluations</SectionTitle>
+      <SectionTitle>Engine scores</SectionTitle>
       <Segmented<EvalPerspective>
         options={[
           { value: 'player', label: 'My side' },
@@ -246,12 +249,13 @@ export default function SettingsScreen() {
       <T variant="caption" muted style={{ marginTop: space.sm }}>
         {settings.evalPerspective === 'player'
           ? 'Plus means you are better, whichever color you play.'
-          : 'Traditional: plus means White is better, also when you play Black.'}
+          : 'Plus means White is better, also when you play Black. Most chess books and sites do this.'}{' '}
+        1.00 is worth about one pawn. M3 means a forced checkmate in 3 moves.
       </T>
 
       <SectionTitle>Training</SectionTitle>
       <T variant="caption" muted style={{ marginBottom: space.sm }}>
-        Puzzle difficulty relative to your rating
+        How hard puzzles are, compared with your puzzle rating
       </T>
       <Segmented<Difficulty>
         options={[
@@ -265,18 +269,18 @@ export default function SettingsScreen() {
       <Card style={{ marginTop: space.md, paddingVertical: space.xs }}>
         <SwitchRow
           title="Auto-advance"
-          subtitle="Go to the next puzzle after a clean solve"
+          subtitle="Go to the next puzzle by itself when you solve one without a mistake or hint"
           value={settings.autoNext}
           onChange={(v) => updateSettings({ autoNext: v })}
         />
         <Divider />
         <SwitchRow title="Sound effects" value={settings.sound} onChange={(v) => updateSettings({ sound: v })} />
         <Divider />
-        <SwitchRow title="Haptics" value={settings.haptics} onChange={(v) => updateSettings({ haptics: v })} />
+        <SwitchRow title="Vibration" value={settings.haptics} onChange={(v) => updateSettings({ haptics: v })} />
         <Divider />
         <Row
-          title="Set my level"
-          subtitle={`Current puzzle rating ${Math.round(player.rating)}`}
+          title="Set my puzzle rating"
+          subtitle={`Now ${Math.round(player.rating)}`}
           onPress={() => setLevelOpen(true)}
           testID="set-level"
         />
@@ -286,7 +290,7 @@ export default function SettingsScreen() {
       <Card style={{ paddingVertical: space.xs }}>
         <Row
           title={busy === 'export' ? 'Exporting…' : 'Export progress'}
-          subtitle="Save a JSON backup you can import later"
+          subtitle="Save a backup file, also for moving to another device"
           onPress={exportData}
           testID="export"
         />
@@ -300,14 +304,14 @@ export default function SettingsScreen() {
         <Divider />
         <Row
           title="Clear analysis data"
-          subtitle="Keeps your games and ratings"
+          subtitle="Frees space. Your games and ratings stay"
           onPress={clearAnalysis}
           testID="clear-analysis"
         />
         <Divider />
         <Row
           title="Reset progress"
-          subtitle="Erase ratings, history, games and reviews"
+          subtitle="Erase ratings, history, games, reviews and saved puzzles"
           onPress={reset}
           right={<T color={c.danger}>Reset</T>}
         />
@@ -322,8 +326,8 @@ export default function SettingsScreen() {
         <Divider />
         <Row
           title="Puzzles"
-          subtitle={`${DATASET_INFO.puzzleCount.toLocaleString()} puzzles · ${meta['built_at']?.slice(0, 10) ?? ''}`}
-          right={<T muted>CC0</T>}
+          subtitle={`${DATASET_INFO.puzzleCount.toLocaleString()} puzzles, selected ${meta['built_at']?.slice(0, 10) ?? ''}`}
+          right={<T muted>Public domain</T>}
         />
         <Divider />
         <Row
@@ -358,9 +362,14 @@ export default function SettingsScreen() {
         />
       </Card>
       {/* A sheet, not an alert: Android alerts show three buttons at most. */}
-      <Sheet visible={levelOpen} onClose={() => setLevelOpen(false)} title="Set your level" testID="level-sheet">
+      <Sheet
+        visible={levelOpen}
+        onClose={() => setLevelOpen(false)}
+        title="Set your puzzle rating"
+        testID="level-sheet"
+      >
         <T muted style={{ marginBottom: space.md }}>
-          Choose a new starting rating. Your history is kept.
+          This replaces your current puzzle rating. Your history and gameplay rating stay.
         </T>
         {STARTING_LEVELS.map((l, i) => (
           <View key={l.label}>
