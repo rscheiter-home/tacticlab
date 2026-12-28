@@ -192,3 +192,7 @@ After a reset the player is refreshed first and the stack closed second, because
 - A rating is always called puzzle rating or gameplay rating, or stands next to the word. No "Elo".
 - A search that may still change is a **first estimate**, not "preliminary". "Depth" and PGN are explained where they appear.
 - Texts say only what the code does. The puzzles were selected by a script, so they are not "hand-picked".
+
+## D38. Both ways to start a game are on the New game card
+
+The card shows the settings it would use, with **Play now** and **Change settings** next to each other. Before, the whole card started a game and a gray button below it, easy to miss, opened the settings. Turned down: always opening the settings, which adds a tap to every game. Until the first rated game has set a level, the card has one button, "Set up your first game". Start stays in view on the settings screen.

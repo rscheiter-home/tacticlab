@@ -107,7 +107,13 @@ export function EndSheet({
           disabled={!view.saved}
           testID="rematch"
         />
-        <Button title="Change setup" variant="secondary" style={{ flex: 1 }} onPress={onNew} disabled={!view.saved} />
+        <Button
+          title="Change settings"
+          variant="secondary"
+          style={{ flex: 1 }}
+          onPress={onNew}
+          disabled={!view.saved}
+        />
       </View>
       <View style={{ marginTop: space.xs }}>
         <Row title="Look at the final position" onPress={onClose} />

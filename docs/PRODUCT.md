@@ -74,7 +74,7 @@ An Elo-style estimate. Each attempt is treated as a game against the puzzle's Li
 
 ## Playing the computer
 
-The **Play** tab starts a game, resumes an unfinished one, and leads to the history and import. Statistics are in Progress. The last settings are remembered, so a new game is one tap.
+The **Play** tab starts a game, resumes an unfinished one, and leads to the history and import. Statistics are in Progress. The New game card shows the last settings: **Play now** starts with them, **Change settings** opens mode, opponent, color and time.
 
 - **Opponent:** 600 to 3000 in steps of 25, eight presets, and "recommended", which is your own gameplay rating. The app shows whether the opponent is easier or harder and what a win, draw or loss would change. From 1320 the engine's own strength limit is used; below that the app approximates a weaker player and says so.
 - **Color:** White, Black or random. **Time:** no limit (default), 5 + 3, 10, 15 + 10, 30 minutes or custom.

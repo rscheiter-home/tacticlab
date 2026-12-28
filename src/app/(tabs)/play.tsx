@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { currentFen, isPlayerTurn, moveCount, type Game } from '../../domain/game/game';
 import type { GameListItem } from '../../domain/game/gameStats';
@@ -24,8 +24,8 @@ interface Data {
 
 export default function PlayScreen() {
   const { games, settings, colors: c, dataVersion, bumpData } = useApp();
-  const [data, setData] = useState<Data | null>(null);
   const start = useStartGame('push');
+  const [data, setData] = useState<Data | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -51,11 +51,9 @@ export default function PlayScreen() {
   const prefs = data?.prefs ?? DEFAULT_PREFS;
   const recommended = recommendedStrength(player?.rating ?? 1200);
 
-  const quickStart = () => {
-    // The first rated game asks for a starting level once.
-    if (!player || player.needsStart) router.push('/game-setup');
-    else void start(prefs);
-  };
+  // The first rated game asks for a starting level once.
+  const firstRated = !!player?.needsStart && prefs.mode === 'rated';
+  const openSetup = () => router.push('/game-setup');
 
   const discard = (g: Game) =>
     Alert.alert(
@@ -126,9 +124,7 @@ export default function PlayScreen() {
       ))}
 
       <Card
-        onPress={quickStart}
-        accessibilityLabel={`New game: ${prefsSummary(prefs, recommended)}`}
-        testID="quick-start"
+        testID="new-game"
         style={{
           marginTop: space.lg,
           padding: space.xl,
@@ -144,28 +140,19 @@ export default function PlayScreen() {
           New game
         </T>
         <T color={c.accentText} style={{ opacity: 0.85, marginTop: space.xs }}>
-          {prefsSummary(prefs, recommended)}
+          {firstRated ? 'Choose your level, opponent, color and time.' : prefsSummary(prefs, recommended)}
         </T>
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            marginTop: space.lg,
-            paddingHorizontal: space.lg,
-            paddingVertical: space.sm + 2,
-            borderRadius: radius.pill,
-            backgroundColor: c.accentText,
-          }}
-        >
-          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15 }}>Play ▶</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.lg }}>
+          {firstRated ? (
+            <CardButton title="Set up your first game" filled onPress={openSetup} testID="open-setup" />
+          ) : (
+            <>
+              <CardButton title="Play now ▶" filled onPress={() => player && void start(prefs)} testID="quick-start" />
+              <CardButton title="Change settings" onPress={openSetup} testID="open-setup" />
+            </>
+          )}
         </View>
       </Card>
-      <Button
-        title="Change opponent, color or time"
-        variant="secondary"
-        onPress={() => router.push('/game-setup')}
-        style={{ marginTop: space.md }}
-        testID="open-setup"
-      />
 
       {data && data.recent.length > 0 && (
         <>
@@ -200,5 +187,40 @@ export default function PlayScreen() {
         Chess.com, Lichess or FIDE rating.
       </T>
     </Screen>
+  );
+}
+
+/** A button on the accent-colored card: filled for the main action, outlined for the other. */
+function CardButton({
+  title,
+  onPress,
+  filled = false,
+  testID,
+}: {
+  title: string;
+  onPress: () => void;
+  filled?: boolean;
+  testID: string;
+}) {
+  const c = useApp().colors;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title.replace(' ▶', '')}
+      testID={testID}
+      style={({ pressed }) => ({
+        minHeight: 44,
+        justifyContent: 'center',
+        paddingHorizontal: space.lg,
+        borderRadius: radius.pill,
+        borderWidth: 1.5,
+        borderColor: c.accentText,
+        backgroundColor: filled ? c.accentText : 'transparent',
+        opacity: pressed ? 0.7 : 1,
+      })}
+    >
+      <Text style={{ color: filled ? c.accent : c.accentText, fontWeight: '700', fontSize: 15 }}>{title}</Text>
+    </Pressable>
   );
 }
