@@ -48,7 +48,7 @@ Opening analysis from a wrong move shows the solution. The puzzle already counts
 | Mode           | What it does                                                                                                                                                                                                                     | Rated                                                 |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
 | Adaptive       | Puzzles near the player's rating, with a little random spread. A difficulty setting (Easier, Balanced, Harder) shifts the target by 150 points. Recently seen puzzles are avoided.                                               | Yes                                                   |
-| Themes         | Practice one category from Explore. Puzzles are picked near the player's level within the theme.                                                                                                                                 | Yes                                                   |
+| Themes         | Practice one category from Themes on Train, or tap a weak theme in Progress. Puzzles are picked near the player's level within the theme.                                                                                        | Yes                                                   |
 | Custom         | Choose a difficulty preset (Easy, My level, Hard, Any), one or more themes, and a session length. Shows how many puzzles match before starting.                                                                                  | Yes                                                   |
 | Mistake review | Failed puzzles come back on a spaced repetition schedule (1 day, 3 days, then growing) until they are solved four times in a row at intervals of 21 days or more. Overdue items and weak themes come first.                      | No (a puzzle is only rated the first time it is seen) |
 | Bookmarks      | Replay saved puzzles.                                                                                                                                                                                                            | No                                                    |
@@ -74,7 +74,7 @@ An Elo-style estimate. Each attempt is treated as a game against the puzzle's Li
 
 ## Playing the computer
 
-The **Play** tab starts a game, resumes an unfinished one, and leads to the history, statistics and import. The last settings are remembered, so a new game is one tap.
+The **Play** tab starts a game, resumes an unfinished one, and leads to the history and import. Statistics are in Progress. The last settings are remembered, so a new game is one tap.
 
 - **Opponent:** 600 to 3000 in steps of 25, eight presets, and "recommended", which is your own gameplay rating. The app shows whether the opponent is easier or harder and what a win, draw or loss would change. From 1320 the engine's own strength limit is used; below that the app approximates a weaker player and says so.
 - **Color:** White, Black or random. **Time:** no limit (default), 5 + 3, 10, 15 + 10, 30 minutes or custom.

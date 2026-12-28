@@ -1,9 +1,9 @@
 import type { ColorValue } from 'react-native';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 
 /** Minimal stroke icons drawn for TacticLab (no icon-font dependency). */
 
-type IconName = 'train' | 'play' | 'explore' | 'review' | 'progress' | 'settings';
+type IconName = 'train' | 'play' | 'review' | 'progress' | 'settings';
 
 export function TabIcon({ name, color, size = 24 }: { name: IconName; color: ColorValue; size?: number }) {
   const p = {
@@ -29,14 +29,6 @@ export function TabIcon({ name, color, size = 24 }: { name: IconName; color: Col
           <Path d="M6.5 20.3h11" {...p} />
         </>
       )}
-      {name === 'explore' && (
-        <>
-          <Rect x="3.5" y="3.5" width="7" height="7" rx="1.5" {...p} />
-          <Rect x="13.5" y="3.5" width="7" height="7" rx="1.5" {...p} />
-          <Rect x="3.5" y="13.5" width="7" height="7" rx="1.5" {...p} />
-          <Rect x="13.5" y="13.5" width="7" height="7" rx="1.5" {...p} />
-        </>
-      )}
       {name === 'review' && (
         <>
           <Path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L19.5 9" {...p} />
@@ -54,9 +46,11 @@ export function TabIcon({ name, color, size = 24 }: { name: IconName; color: Col
       )}
       {name === 'settings' && (
         <>
-          <Path d="M4 7h10M18 7h2M4 17h2M10 17h10" {...p} />
-          <Circle cx="16" cy="7" r="2.2" {...p} />
-          <Circle cx="8" cy="17" r="2.2" {...p} />
+          <Path
+            d="M18.18 10.34L20.79 10.61L20.79 13.39L18.18 13.66L17.54 15.20L19.20 17.23L17.23 19.20L15.20 17.54L13.66 18.18L13.39 20.79L10.61 20.79L10.34 18.18L8.80 17.54L6.77 19.20L4.80 17.23L6.46 15.20L5.82 13.66L3.21 13.39L3.21 10.61L5.82 10.34L6.46 8.80L4.80 6.77L6.77 4.80L8.80 6.46L10.34 5.82L10.61 3.21L13.39 3.21L13.66 5.82L15.20 6.46L17.23 4.80L19.20 6.77L17.54 8.80Z"
+            {...p}
+          />
+          <Circle cx="12" cy="12" r="2.8" {...p} />
         </>
       )}
     </Svg>

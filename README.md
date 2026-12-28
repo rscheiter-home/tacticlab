@@ -84,7 +84,7 @@ That downloads `lichess_db_puzzle.csv.zst` if needed, streams and validates ever
 ## Project layout
 
 ```
-src/app/          Expo Router screens (tabs: Train, Explore, Review, Progress, Settings; session, rush, custom, onboarding)
+src/app/          Expo Router screens (tabs: Train, Play, Review, Progress; themes, settings, session, rush, custom, onboarding)
 src/domain/       Pure TypeScript: puzzle parsing, solving state machine, rating, spaced repetition, themes, stats, training rules
 src/data/         SQLite access: migrations, puzzle and progress repositories, expo-sqlite wrapper
 src/services/     Trainer: the application service the screens talk to

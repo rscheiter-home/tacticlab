@@ -9,6 +9,7 @@ import { canAbort, DEFAULT_PREFS, type GamePlayer, type GamePrefs } from '../../
 import { useApp } from '../../state/AppContext';
 import { Board } from '../../ui/board/Board';
 import { Button, Card, Divider, Row, Screen, SectionTitle, T } from '../../ui/components';
+import { TabHeader } from '../../ui/components/ScreenHeader';
 import { gameDate, prefsSummary } from '../../ui/game/format';
 import { GameRow } from '../../ui/game/GameRow';
 import { useStartGame } from '../../ui/game/useStartGame';
@@ -72,7 +73,7 @@ export default function PlayScreen() {
 
   return (
     <Screen>
-      <T variant="display">Play</T>
+      <TabHeader title="Play" />
       <T muted style={{ marginTop: 2 }}>
         Gameplay rating{' '}
         <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }} testID="game-rating">
@@ -179,19 +180,13 @@ export default function PlayScreen() {
                 />
               </View>
             ))}
+            <Divider />
+            <Row title="Game history" onPress={() => router.push('/games')} testID="open-history" />
           </Card>
         </>
       )}
 
       <Card style={{ marginTop: space.lg, paddingVertical: space.xs }}>
-        <Row title="Game history" onPress={() => router.push('/games')} testID="open-history" />
-        <Divider />
-        <Row
-          title="Gameplay statistics"
-          onPress={() => router.navigate({ pathname: '/progress', params: { view: 'games', at: String(Date.now()) } })}
-          testID="open-stats"
-        />
-        <Divider />
         <Row
           title="Import a game"
           subtitle="Review any game from PGN text or a file"

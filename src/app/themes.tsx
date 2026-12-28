@@ -2,17 +2,18 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
-import type { ThemeStat } from '../../data/progressRepo';
-import { expandTags } from '../../data/puzzleRepo';
-import { smoothedAccuracy } from '../../domain/stats';
-import { GROUP_LABELS, THEME_CATEGORIES, type ThemeCategory, type ThemeGroup } from '../../domain/themes';
-import { useApp } from '../../state/AppContext';
-import { Card, Divider, ProgressBar, Row, Screen, SectionTitle, T } from '../../ui/components';
-import { space } from '../../ui/theme';
+import type { ThemeStat } from '../data/progressRepo';
+import { expandTags } from '../data/puzzleRepo';
+import { smoothedAccuracy } from '../domain/stats';
+import { GROUP_LABELS, THEME_CATEGORIES, type ThemeCategory, type ThemeGroup } from '../domain/themes';
+import { useApp } from '../state/AppContext';
+import { Card, Divider, ProgressBar, Row, Screen, SectionTitle, T } from '../ui/components';
+import { BackHeader } from '../ui/components/ScreenHeader';
+import { space } from '../ui/theme';
 
 const GROUP_ORDER: ThemeGroup[] = ['motif', 'mate', 'phase', 'goal', 'length'];
 
-export default function ExploreScreen() {
+export default function ThemesScreen() {
   const { trainer, colors: c, dataVersion } = useApp();
   const [available, setAvailable] = useState<Map<string, number> | null>(null);
   const [stats, setStats] = useState<Map<string, ThemeStat>>(new Map());
@@ -44,28 +45,11 @@ export default function ExploreScreen() {
     router.push({ pathname: '/session', params: { mode: 'theme', theme: cat.key } });
 
   return (
-    <Screen>
-      <T variant="display">Explore</T>
+    <Screen stacked>
+      <BackHeader title="Themes" />
       <T muted style={{ marginTop: 2 }}>
-        Practise a single theme, or build your own session.
+        Practise one theme, with puzzles near your level.
       </T>
-
-      <Card
-        onPress={() => router.push('/custom')}
-        style={{ marginTop: space.xl, flexDirection: 'row', alignItems: 'center' }}
-        accessibilityLabel="Create a custom session"
-        testID="open-custom"
-      >
-        <View style={{ flex: 1 }}>
-          <T variant="heading">Custom session</T>
-          <T variant="caption" muted style={{ marginTop: 2 }}>
-            Choose difficulty, themes and length.
-          </T>
-        </View>
-        <T variant="heading" color={c.accent}>
-          ›
-        </T>
-      </Card>
 
       {available &&
         GROUP_ORDER.map((g) => {
@@ -89,6 +73,7 @@ export default function ExploreScreen() {
                             : cat.description
                         }
                         onPress={() => start(cat)}
+                        chevron
                         testID={`theme-${cat.key}`}
                         right={
                           acc !== null ? (

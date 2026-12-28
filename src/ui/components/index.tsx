@@ -23,6 +23,7 @@ export function Screen({
   scroll = true,
   padded = true,
   sheet = false,
+  stacked = false,
   style,
 }: {
   children: ReactNode;
@@ -30,6 +31,8 @@ export function Screen({
   padded?: boolean;
   /** Shown as a modal card. On iOS it starts below the status bar, which the insets do not know. */
   sheet?: boolean;
+  /** Opened on top of the tabs, so no tab bar keeps the content above the system's bottom edge. */
+  stacked?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   const c = useColors();
@@ -38,7 +41,7 @@ export function Screen({
     {
       paddingTop: sheet && Platform.OS === 'ios' ? space.xl : insets.top + space.md,
       paddingHorizontal: padded ? space.lg : 0,
-      paddingBottom: space.xxl,
+      paddingBottom: space.xxl + (stacked ? insets.bottom : 0),
       width: '100%' as const,
       maxWidth: CONTENT_MAX,
       alignSelf: 'center' as const,
@@ -281,12 +284,15 @@ export function Row({
   title,
   subtitle,
   right,
+  chevron = !right,
   onPress,
   testID,
 }: {
   title: string;
   subtitle?: string;
   right?: ReactNode;
+  /** The arrow of a row that opens something. By default only when nothing else is on the right. */
+  chevron?: boolean;
   onPress?: () => void;
   testID?: string;
 }) {
@@ -304,7 +310,7 @@ export function Row({
         ) : null}
       </View>
       {right}
-      {onPress && !right ? <Text style={{ color: c.textMuted, fontSize: 18 }}>›</Text> : null}
+      {onPress && chevron ? <Text style={{ color: c.textMuted, fontSize: 18 }}>›</Text> : null}
     </View>
   );
   if (!onPress) return inner;

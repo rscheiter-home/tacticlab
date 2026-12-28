@@ -8,6 +8,7 @@ import type { ReviewItem } from '../../domain/srs';
 import { categoriesForTags, categoryByKey } from '../../domain/themes';
 import { useApp } from '../../state/AppContext';
 import { Button, Card, Divider, EmptyState, Row, Screen, SectionTitle, Segmented, T } from '../../ui/components';
+import { TabHeader } from '../../ui/components/ScreenHeader';
 import { space } from '../../ui/theme';
 
 type Tab = 'mistakes' | 'bookmarks' | 'history';
@@ -102,7 +103,7 @@ export default function ReviewScreen() {
 
   return (
     <Screen>
-      <T variant="display">Review</T>
+      <TabHeader title="Review" />
       <T muted style={{ marginTop: 2, marginBottom: space.lg }}>
         Missed puzzles return on a spaced schedule until they stick.
       </T>

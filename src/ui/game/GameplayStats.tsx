@@ -159,9 +159,6 @@ export function GameplayStats() {
           testID="stats-details"
         />
       )}
-      <Card style={{ marginTop: space.lg, paddingVertical: space.xs }}>
-        <Row title="Game history" onPress={() => router.push('/games')} />
-      </Card>
     </View>
   );
 }

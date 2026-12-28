@@ -7,7 +7,8 @@ import type { Streaks } from '../../domain/stats';
 import type { WorkoutMinutes } from '../../domain/training';
 import type { WorkoutRow } from '../../data/progressRepo';
 import { useApp } from '../../state/AppContext';
-import { Card, ProgressBar, Screen, SectionTitle, Segmented, T } from '../../ui/components';
+import { Card, Divider, ProgressBar, Row, Screen, SectionTitle, Segmented, T } from '../../ui/components';
+import { TabHeader } from '../../ui/components/ScreenHeader';
 import { radius, space } from '../../ui/theme';
 
 export default function TrainScreen() {
@@ -61,15 +62,14 @@ export default function TrainScreen() {
 
   return (
     <Screen>
-      <View style={styles.topRow}>
-        <T variant="display">{APP_NAME}</T>
+      <TabHeader title={APP_NAME}>
         <View style={[styles.chip, { backgroundColor: c.surface, borderColor: c.border }]}>
           <Text style={{ fontSize: 14 }}>🔥</Text>
           <T variant="caption" style={{ fontVariant: ['tabular-nums'] }}>
             {streaks.current}
           </T>
         </View>
-      </View>
+      </TabHeader>
       <T muted style={{ marginTop: 2 }}>
         Puzzle rating{' '}
         <T variant="bodyStrong" style={{ fontVariant: ['tabular-nums'] }}>
@@ -94,7 +94,7 @@ export default function TrainScreen() {
           Puzzles matched to your level, getting harder as you improve.
         </T>
         <View style={[styles.heroCta, { backgroundColor: c.accentText }]}>
-          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15 }}>Play ▶</Text>
+          <Text style={{ color: c.accent, fontWeight: '700', fontSize: 15 }}>Start ▶</Text>
         </View>
       </Card>
 
@@ -172,36 +172,28 @@ export default function TrainScreen() {
       )}
 
       <SectionTitle>More ways to train</SectionTitle>
-      <View style={styles.grid}>
-        <ModeTile
-          glyph="⏱"
-          title="Puzzle Rush"
-          subtitle={rushBest !== null ? `Best: ${rushBest}` : '3 minutes, 3 lives'}
-          onPress={() => router.push('/rush')}
-          testID="mode-rush"
-        />
-        <ModeTile
-          glyph="🧩"
+      <Card style={{ paddingVertical: space.xs }}>
+        <Row
           title="Themes"
-          subtitle="Forks, pins, mates…"
-          onPress={() => router.navigate('/explore')}
+          subtitle="Practise forks, pins, mates and more"
+          onPress={() => router.push('/themes')}
           testID="mode-themes"
         />
-        <ModeTile
-          glyph="🎛"
-          title="Custom"
-          subtitle="Your own mix"
+        <Divider />
+        <Row
+          title="Custom session"
+          subtitle="Choose difficulty, themes and length"
           onPress={() => router.push('/custom')}
           testID="mode-custom"
         />
-        <ModeTile
-          glyph="★"
-          title="Bookmarks"
-          subtitle="Saved puzzles"
-          onPress={() => router.push({ pathname: '/session', params: { mode: 'bookmarks' } })}
-          testID="mode-bookmarks"
+        <Divider />
+        <Row
+          title="Puzzle Rush"
+          subtitle={rushBest !== null ? `3 minutes, 3 lives · Best: ${rushBest}` : '3 minutes, 3 lives'}
+          onPress={() => router.push('/rush')}
+          testID="mode-rush"
         />
-      </View>
+      </Card>
       <T variant="caption" muted center style={{ marginTop: space.xl }}>
         Puzzle rating is a TacticLab training estimate, not a Lichess or FIDE rating.
       </T>
@@ -209,34 +201,7 @@ export default function TrainScreen() {
   );
 }
 
-function ModeTile({
-  glyph,
-  title,
-  subtitle,
-  onPress,
-  testID,
-}: {
-  glyph: string;
-  title: string;
-  subtitle: string;
-  onPress: () => void;
-  testID?: string;
-}) {
-  return (
-    <Card onPress={onPress} style={styles.tile} accessibilityLabel={title} testID={testID}>
-      <Text style={{ fontSize: 24 }}>{glyph}</Text>
-      <T variant="bodyStrong" style={{ marginTop: space.sm }}>
-        {title}
-      </T>
-      <T variant="caption" muted numberOfLines={1}>
-        {subtitle}
-      </T>
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
-  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -262,6 +227,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space.sm,
   },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
-  tile: { width: '47.5%', flexGrow: 1 },
 });

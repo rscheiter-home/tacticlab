@@ -1,5 +1,5 @@
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 
 import type { Totals } from '../../data/progressRepo';
@@ -20,6 +20,7 @@ import {
   Stat,
   T,
 } from '../../ui/components';
+import { TabHeader } from '../../ui/components/ScreenHeader';
 import { GameplayStats } from '../../ui/game/GameplayStats';
 import { space } from '../../ui/theme';
 
@@ -46,17 +47,10 @@ type ProgressView = 'puzzles' | 'games';
 
 /** Puzzle and gameplay progress are independent; this screen only switches between them. */
 export default function ProgressScreen() {
-  const params = useLocalSearchParams<{ view?: string; at?: string }>();
   const [view, setView] = useState<ProgressView>('puzzles');
-  const asked = params.view;
-  useEffect(() => {
-    // Opened from Play with a wish for the gameplay half.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (asked === 'games') setView('games');
-  }, [asked, params.at]);
   return (
     <Screen>
-      <T variant="display">Progress</T>
+      <TabHeader title="Progress" />
       <View style={{ marginTop: space.md }}>
         <Segmented<ProgressView>
           options={[
@@ -122,8 +116,13 @@ function PuzzleProgress() {
   const t = data.totals;
   const history = data.history.length > 0 ? data.history : [player.rating];
   const peak = Math.round(Math.max(...history));
-  const strengths = [...data.themes].sort((a, b) => a.weakness - b.weakness).slice(0, 3);
-  const weaknesses = data.themes.filter((w) => w.weakness > 0.3).slice(0, 3);
+  const weakest = data.themes.filter((w) => w.weakness > 0.3).slice(0, 3);
+  const toImprove = weakest.length ? weakest : data.themes.slice(0, 3);
+  // With few themes one could be in both lists.
+  const strengths = data.themes
+    .filter((w) => !toImprove.includes(w))
+    .sort((a, b) => a.weakness - b.weakness)
+    .slice(0, 3);
 
   return (
     <>
@@ -205,7 +204,7 @@ function PuzzleProgress() {
             <>
               <SectionTitle>Where to improve</SectionTitle>
               <Card style={{ paddingVertical: space.xs }}>
-                {(weaknesses.length ? weaknesses : data.themes.slice(0, 3)).map((w, i) => (
+                {toImprove.map((w, i) => (
                   <ThemeRow key={w.theme} w={w} first={i === 0} />
                 ))}
               </Card>
@@ -244,6 +243,9 @@ function ThemeRow({ w, first }: { w: WeakTheme; first: boolean }) {
       <Row
         title={categoryByKey(w.theme)?.label ?? w.theme}
         subtitle={`${w.solved} of ${w.attempts} solved`}
+        onPress={() => router.push({ pathname: '/session', params: { mode: 'theme', theme: w.theme } })}
+        chevron
+        testID={`practise-${w.theme}`}
         right={
           <View style={{ width: 70 }}>
             <ProgressBar value={acc} color={acc < 0.5 ? c.danger : acc < 0.7 ? c.warning : c.success} />

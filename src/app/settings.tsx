@@ -7,25 +7,26 @@ import * as Sharing from 'expo-sharing';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 
-import { APP_NAME, PRIVACY_URL, SOURCE_URL } from '../../config';
-import { DATASET_INFO } from '../../data/datasetInfo';
-import { ImportError } from '../../domain/exportFormat';
-import type { EvalPerspective } from '../../domain/analysis/perspective';
-import { STARTING_LEVELS } from '../../domain/rating';
-import { localDay } from '../../domain/stats';
-import type { Appearance, BoardThemeKey } from '../../domain/settings';
-import type { Difficulty } from '../../domain/training';
-import { useApp } from '../../state/AppContext';
-import { Board } from '../../ui/board/Board';
-import { Button, Card, Divider, Row, Screen, SectionTitle, Segmented, SwitchRow, T } from '../../ui/components';
-import { Sheet } from '../../ui/components/Sheet';
-import { BOARD_THEMES, radius, space } from '../../ui/theme';
+import { APP_NAME, PRIVACY_URL, SOURCE_URL } from '../config';
+import { DATASET_INFO } from '../data/datasetInfo';
+import { ImportError } from '../domain/exportFormat';
+import type { EvalPerspective } from '../domain/analysis/perspective';
+import { STARTING_LEVELS } from '../domain/rating';
+import { localDay } from '../domain/stats';
+import type { Appearance, BoardThemeKey } from '../domain/settings';
+import type { Difficulty } from '../domain/training';
+import { useApp } from '../state/AppContext';
+import { Board } from '../ui/board/Board';
+import { Button, Card, Divider, Row, Screen, SectionTitle, Segmented, SwitchRow, T } from '../ui/components';
+import { BackHeader } from '../ui/components/ScreenHeader';
+import { Sheet } from '../ui/components/Sheet';
+import { BOARD_THEMES, radius, space } from '../ui/theme';
 
 const PREVIEW_FEN = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3';
 const appVersion = Constants.expoConfig?.version ?? '1.0.0';
 
 export default function SettingsScreen() {
-  const { trainer, settings, updateSettings, colors: c, bumpData, player } = useApp();
+  const { trainer, settings, updateSettings, colors: c, bumpData, refreshPlayer, player } = useApp();
   const [busy, setBusy] = useState<null | 'export' | 'import'>(null);
   const [levelOpen, setLevelOpen] = useState(false);
   const [meta, setMeta] = useState<Record<string, string>>({});
@@ -59,13 +60,19 @@ export default function SettingsScreen() {
     }
   };
 
+  // Without a player the tabs lead to the welcome screen, but only once they are in front again.
+  const backToTabs = async () => {
+    await refreshPlayer();
+    if (router.canDismiss()) router.dismissAll();
+  };
+
   const importData = async () => {
     const res = await DocumentPicker.getDocumentAsync({
       type: ['application/json', 'public.json', '*/*'],
       copyToCacheDirectory: true,
     });
     if (res.canceled || !res.assets[0]) return;
-    const text = await new File(res.assets[0].uri).text();
+    const uri = res.assets[0].uri;
     Alert.alert(
       'Replace your progress?',
       'Importing replaces all current progress on this device with the file contents.',
@@ -77,9 +84,10 @@ export default function SettingsScreen() {
           onPress: async () => {
             setBusy('import');
             try {
-              const n = await trainer.importProgress(text);
+              const n = await trainer.importProgress(await new File(uri).text());
               updateSettings(await trainer.settings());
               bumpData();
+              if (!(await trainer.player()).onboarded) await backToTabs();
               Alert.alert('Import complete', `Restored ${n.toLocaleString()} puzzle attempts.`);
             } catch (e) {
               Alert.alert(
@@ -107,6 +115,7 @@ export default function SettingsScreen() {
           onPress: async () => {
             await trainer.resetProgress();
             bumpData();
+            await backToTabs();
           },
         },
       ],
@@ -133,8 +142,8 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen>
-      <T variant="display">Settings</T>
+    <Screen stacked>
+      <BackHeader title="Settings" />
 
       <SectionTitle>Appearance</SectionTitle>
       <Segmented<Appearance>

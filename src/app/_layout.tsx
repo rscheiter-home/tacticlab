@@ -40,6 +40,8 @@ function Navigator() {
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="themes" />
+        <Stack.Screen name="settings" />
         <Stack.Screen name="session" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="analysis" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
         <Stack.Screen name="game" options={{ presentation: 'fullScreenModal', gestureEnabled: false }} />
