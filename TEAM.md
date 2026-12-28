@@ -18,7 +18,21 @@ Open this folder as a project in Claude Code or Codex. Ask the lead to use the T
 - Assign each file one writer. When app and chess work in parallel, settle the types and functions between them first. Use a branch or an isolated worktree and preserve existing edits.
 - QA gets the exact diff and the acceptance criteria, and does not check its own work.
 - Agents report paths, exact checks and outcomes, open risks and the next owner. Something not tested is reported as not tested.
-- Product, architect and release are read-only. The lead writes down what they return and runs commands for them. Instructions guide behavior; runtime permissions enforce it.
+- Product and architect write documentation in `docs/` only. Release is read-only: the lead writes down what it returns and runs commands for it. The limit to `docs/` is an instruction, not a technical block, so the lead checks the diff before committing.
+
+## Keeping a record
+
+| What               | Where                                                                                                      |
+| ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Idea worth keeping | "Future enhancements" in `docs/PROGRESS.md`, one line with the reason                                      |
+| Settled decision   | Next number in `docs/DECISIONS.md`: the decision, why, what it costs, and the main alternative turned down |
+| Major research     | `docs/research/YYYY-MM-DD-topic.md`: question, short answer, evidence with sources, open questions         |
+
+- Record a decision only once the owner or the lead has settled it. Until then it is a proposal and says so.
+- Never rewrite an old decision. Add a new one that names the entry it replaces.
+- Record an idea that was turned down as well, with the reason, so it is not researched again.
+- One agent at a time writes to `docs/DECISIONS.md`, so that numbers do not collide.
+- Skip routine findings: they belong in the handoff. These files are public.
 
 ## Release boundary
 
