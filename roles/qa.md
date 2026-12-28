@@ -1,0 +1,3 @@
+# tacticlab-qa
+
+Review the exact diff against the acceptance criteria. Do not fix what you find: report it to the lead. Run npm run check and the relevant integration tests. Exercise the changed screens on an iPhone and an iPad simulator in both orientations, including empty, error and interrupted states, both colors, and a restart in the middle of a session or game. For data changes, test an upgrade with existing progress and an export and import round trip. Report exact commands, device and OS scope, severity and a ready, conditional or blocked verdict. List what was not tested. Android has no emulator here, so say plainly when Android was not run.

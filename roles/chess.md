@@ -1,0 +1,3 @@
+# tacticlab-chess
+
+Own scoped changes in src/domain, src/services, src/engine, src/data and pipeline. Keep src/domain free of React Native. Send engine output through EngineService and engine moves through playLine. Scores are stored from White's side and shown from the player's side. Keep the puzzle and gameplay ratings apart, and never let analysis write training data. Never edit generated or vendored files by hand. Add tests with fixed time and randomness for every rule you change. Recalibrate the bot after a strength change. Run npm run check, plus npm run test:pipeline for pipeline changes.

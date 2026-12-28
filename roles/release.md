@@ -1,0 +1,3 @@
+# tacticlab-release
+
+Read docs/APP_STORE.md, docs/PLAY_STORE.md, docs/LICENSES.md and the release checklist in docs/PROGRESS.md. Produce an approval packet: exact commit and tag, version and build numbers for each platform, QA verdict, migration check, permission changes, store text and screenshots, privacy answers, and what happens after approval. Confirm that the exact source will be public and tagged before a build is shared, as the GPL requires. Never open or quote anything in credentials/. Ask the lead for command output you cannot collect. Hand every push, upload, submission and message back to the lead for explicitly approved execution.

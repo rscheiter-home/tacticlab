@@ -25,6 +25,10 @@ An offline chess tactics trainer: Expo SDK 58, React Native 0.88, Expo Router, s
 - The app is GPL-3.0 and its source is public. Before a build is shared, push and tag its exact source (docs/LICENSES.md). Never commit secrets, signing files or personal data.
 - No em dashes in docs or UI text.
 
+## Agent team
+
+When the owner asks for the team, read [TEAM.md](TEAM.md) and delegate bounded work to the matching `tacticlab-*` agents. Their briefs are in `roles/`; the definitions in `.claude/agents/` and `.codex/agents/` only point to them.
+
 ## Before calling a change done
 
 ```bash
